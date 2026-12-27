@@ -607,15 +607,12 @@ function renderHeader() {
             <option value="all" class="text-slate-900">Semua</option>
             ${months().map(m => `<option value="${m}" class="text-slate-900" ${state.month === m ? "selected" : ""}>${m}</option>`).join("")}
           </select>
-          <button data-act="toggle-review" class="h-8 px-2.5 rounded-full text-[11px] font-bold ${isHome
-            ? "bg-white text-brand-dark shadow-sm"
-            : "bg-pastel-amber text-amber-800"}">Review</button>
           <button data-open="guide" aria-label="Panduan penggunaan" class="h-8 w-8 rounded-full grid place-items-center text-xs font-extrabold ${isHome
             ? "bg-white/15 border border-white/25 text-white"
             : "bg-surface border border-slate-200 text-slate-700"}">?</button>
-          <button data-open="settings" aria-label="Atur biaya & potongan" class="h-8 px-2.5 rounded-full text-[11px] font-bold ${isHome
+          <button data-open="settings" aria-label="Setting toko, biaya & potongan" class="h-8 px-2.5 rounded-full text-[11px] font-bold ${isHome
             ? "bg-white/15 border border-white/25 text-white"
-            : "bg-brand-soft text-brand"}">Biaya</button>
+            : "bg-brand-soft text-brand"}">Setting</button>
         </div>
       </div>
       ${isHome ? `
@@ -883,7 +880,7 @@ function vFin() {
         <div class="flex items-center justify-between">
           <div class="text-sm font-extrabold text-brand-dark">Bagi Hasil 3 Pos</div>
           <div class="flex items-center gap-1.5">
-            <button data-open="settings" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-surface border border-slate-200 text-slate-700">Atur Biaya</button>
+            <button data-open="settings" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-surface border border-slate-200 text-slate-700">Setting</button>
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-soft text-brand">50 : 50</span>
           </div>
         </div>
@@ -966,6 +963,9 @@ function renderNav() {
       ${I(icon, 17)}<span>${label}</span>
     </button>`;
   $("#app-nav").innerHTML = `
+    <div class="pointer-events-auto flex justify-end pr-1 mb-2">
+      <button data-open="guide" aria-label="Panduan penggunaan" class="w-10 h-10 rounded-full bg-white text-brand-dark border border-slate-200 shadow-lg font-extrabold text-sm grid place-items-center active:scale-95 transition">?</button>
+    </div>
     <div class="pointer-events-auto bg-white/95 backdrop-blur-md border border-slate-200/80 rounded-full p-1.5 shadow-float grid grid-cols-5 gap-1 items-center">
       ${item("home", "home", "Home")}
       ${item("ord", "receipt", "Order")}
@@ -1110,10 +1110,10 @@ function renderSheet() {
 
   if (state.sheet === "settings") {
     const f = cfg.fees;
-    root.innerHTML = wrap("Atur Biaya, Potongan & Bagi Hasil", `
+    root.innerHTML = wrap("Atur Nama Toko, Biaya & Bagi Hasil", `
       <div class="space-y-3 text-xs">
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="text-slate-500">Nama Toko</label><input id="cfg-store" value="${esc(cfg.store)}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200"></div>
+          <div><label class="text-slate-500 font-semibold">Nama Toko</label><input id="cfg-store" value="${esc(cfg.store)}" placeholder="Masukkan nama toko" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 font-semibold text-slate-900"></div>
           <div><label class="text-slate-500">Packing / Order (Rp)</label><input id="cfg-pack" type="number" value="${num(cfg.packingPerOrder)}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 font-bold"></div>
         </div>
         <div class="grid grid-cols-2 gap-2">
