@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Toko Aksesoris Gelang — Laporan Usaha & Katalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+if (window.pdfjsLib) {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+</script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+      colors: {
+        brand: { DEFAULT: '#0A66FF', 2: '#1366F5', dark: '#0047CC', soft: '#EAF2FF' },
+        surface: '#F4F7FC',
+        pastel: {
+          peach: '#FFF0EC', peachTx: '#C2410C',
+          lav: '#F3EEFF', lavTx: '#6D28D9',
+          blue: '#EAF2FF', blueTx: '#0A66FF',
+          mint: '#E6F9F2', mintTx: '#047857',
+          amber: '#FFF8E6', amberTx: '#B45309'
+        }
+      },
+      boxShadow: {
+        card: '0 8px 28px rgba(15, 23, 42, 0.05)',
+        float: '0 14px 34px rgba(10, 102, 255, 0.24)',
+        nav: '0 16px 40px rgba(15, 23, 42, 0.14)'
+      }
+    }
+  }
+};
+</script>
+<style>
+  :root { --brand: #0A66FF; --bg: #F4F7FC; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; background: var(--bg); }
+  body { margin: 0; font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: #0F172A; overflow-x: hidden; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .anim-up { animation: fadeUp .24s cubic-bezier(.22,1,.36,1) both; }
+  .anim-sheet { animation: slideUp .26s cubic-bezier(.22,1,.36,1) both; }
+  .anim-fade { animation: fadeIn .18s ease both; }
+
+  /* Slider "Geser untuk Settle" bergaya EverSync */
+  .slide-track {
+    position: relative; height: 54px; border-radius: 999px;
+    background: #0A66FF; overflow: hidden; user-select: none; touch-action: none;
+    box-shadow: 0 8px 20px rgba(10, 102, 255, 0.28);
+  }
+  .slide-track.done { background: #10B981; }
+  .slide-thumb {
+    position: absolute; left: 4px; top: 4px; width: 46px; height: 46px;
+    border-radius: 999px; background: rgba(255,255,255,0.24); backdrop-filter: blur(6px);
+    display: grid; place-items: center; color: #fff; cursor: grab; z-index: 2;
+    transition: transform .18s cubic-bezier(.22,1,.36,1), background .2s;
+  }
+  .slide-thumb:active { cursor: grabbing; background: rgba(255,255,255,0.36); }
+  .slide-label {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    color: #fff; font-weight: 600; font-size: 13.5px; pointer-events: none;
+    padding-left: 26px; transition: opacity .15s;
+  }
+
+  .chk {
+    width: 22px; height: 22px; border-radius: 7px; border: 2px solid #CBD5E1;
+    display: grid; place-items: center; flex: none; background: #fff; transition: all .15s;
+  }
+  .chk.on { background: #0A66FF; border-color: #0A66FF; color: #fff; }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 104px; transform: translateX(-50%) translateY(14px);
+    background: #0F172A; color: #fff; padding: 10px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; opacity: 0; pointer-events: none; z-index: 80;
+    transition: opacity .2s, transform .2s; box-shadow: 0 12px 28px rgba(15,23,42,.25);
+    max-width: 90vw; text-align: center;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .pb-nav { padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); }
+</style>
+</head>
+<body class="bg-surface text-slate-900">
+
+<!-- App Container Responsif -->
+<div class="max-w-lg mx-auto min-h-screen bg-surface relative shadow-[0_0_50px_rgba(15,23,42,0.06)]">
+  <header id="app-header" class="px-5 pt-5 pb-3 sticky top-0 z-20 bg-surface/85 backdrop-blur-md"></header>
+  <main id="view" class="px-5 pb-nav"></main>
+</div>
+
+<!-- Floating Capsule Bottom Navigation -->
+<nav id="app-nav" class="fixed left-0 right-0 bottom-0 z-30 px-4 pb-3 pt-1 pointer-events-none" style="padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));"></nav>
+
+<!-- Bottom Sheet Modal Root -->
+<div id="sheet-root"></div>
+
+<!-- Toast Notification -->
+<div id="toast"></div>
+
+<!-- Hidden File Inputs -->
+<input id="rf-json" type="file" accept=".json,application/json" class="hidden">
+<input id="rf-imp" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" class="hidden">
+<input id="rf-photo" type="file" accept="image/jpeg,image/png,image/webp,image/*" class="hidden">
+<input id="rf-pdf" type="file" accept="application/pdf,.pdf" class="hidden">
+<input id="rf-zip" type="file" accept=".zip,application/zip,application/x-zip-compressed" class="hidden">
+
+<script>
+/* =====================================================================
+   1. WARNA MOTE RESMI (Katalog Gelang - Loka Kilau)
+   ===================================================================== */
+const STORAGE_KEY = "toko_aksesoris_gelang_v1";
+
+const MOTE_COLORS = {
+  "Putih Porselen": { hex: "#F4F6F0", accent: "#0EA5E9", stroke: "#CBD5E1", desc: "putih bersih, bintik biru" },
+  "Hijau Lemon":    { hex: "#B7E32C", accent: "#84CC16", stroke: "#65A30D", desc: "hijau muda segar" },
+  "Kuning Gading":  { hex: "#EFE8A6", accent: "#D4B94E", stroke: "#B59A36", desc: "kuning pucat, bening" },
+  "Hijau Mint":     { hex: "#65C192", accent: "#34D399", stroke: "#10B981", desc: "hijau lembut, seperti permen" },
+  "Merah Cabai":    { hex: "#C81E2B", accent: "#EF4444", stroke: "#991B1B", desc: "merah menyala" },
+  "Merah Anggur":   { hex: "#B85C6E", accent: "#7F1D1D", stroke: "#6B2130", desc: "merah marun, bercorak" },
+  "Krem Marmer":    { hex: "#DCDED2", accent: "#52525B", stroke: "#A1A1AA", desc: "krem pucat, urat hitam" },
+  "Abu Asap":       { hex: "#A89FA2", accent: "#52525B", stroke: "#71717A", desc: "abu-abu bening" },
+  "Cokelat Kopi":   { hex: "#3B2314", accent: "#78350F", stroke: "#261409", desc: "cokelat tua pekat" },
+  "Ungu Lavender":  { hex: "#D29CE0", accent: "#A855F7", stroke: "#9333EA", desc: "ungu muda lembut" },
+  "Oranye Madu":    { hex: "#E59A2B", accent: "#F59E0B", stroke: "#B45309", desc: "kuning keemasan" },
+  "Hijau Zamrud":   { hex: "#1B9E28", accent: "#16A34A", stroke: "#14532D", desc: "hijau tua pekat" },
+  "Hitam Kecil":    { hex: "#18181B", accent: "#3F3F46", stroke: "#09090B", desc: "mote hitam kecil" }
+};
+
+/* =====================================================================
+   2. 10 ETALASE HARGA (Rekomendasi Harga & Diskon 60%)
+      Update Harga Terbaru:
+      - Bulan Kelahiran: Februari Rp 12.900 (coret Rp 32.250), Juli Rp 8.000 (coret Rp 20.000)
+      - Edisi Zodiak: Aquarius Rp 12.900 (coret Rp 32.250), Leo Rp 8.000 (coret Rp 20.000)
+   ===================================================================== */
+const DEFAULT_ETALASE = [
+  {
+    id: "bulan-kelahiran", name: "Bulan Kelahiran", theme: "peach", emoji: "🎂",
+    variants: [
+      { id: "juli", label: "Juli (Doorbuster)", price: 8000, strikethrough: 20000, hpp: 750, stock: 25 },
+      { id: "feb", label: "Februari (Reguler)", price: 12900, strikethrough: 32250, hpp: 750, stock: 30 },
+      { id: "lainnya", label: "Bulan Lainnya", price: 12900, strikethrough: 32250, hpp: 750, stock: 40 }
+    ]
+  },
+  {
+    id: "color-vibe", name: "Seri Color Vibe / Tema Aura", theme: "lav", emoji: "✨",
+    variants: [
+      { id: "std", label: "Reguler (1 Mote + 2 Kecil)", price: 12900, strikethrough: 32250, hpp: 750, stock: 35 }
+    ]
+  },
+  {
+    id: "zodiak", name: "Edisi Zodiak (12 Zodiak)", theme: "blue", emoji: "♈",
+    variants: [
+      { id: "leo", label: "Leo (Doorbuster)", price: 8000, strikethrough: 20000, hpp: 750, stock: 25 },
+      { id: "aquarius", label: "Aquarius (Reguler)", price: 12900, strikethrough: 32250, hpp: 750, stock: 30 },
+      { id: "lainnya", label: "Zodiak Lainnya", price: 12900, strikethrough: 32250, hpp: 750, stock: 45 }
+    ]
+  },
+  {
+    id: "weton-jawa", name: "Edisi Budaya / Weton Jawa", theme: "amber", emoji: "🪬",
+    variants: [
+      { id: "polos-mote", label: "Polos Mote", price: 15500, strikethrough: 38750, hpp: 1450, stock: 20 },
+      { id: "liontin", label: "+ Liontin Kura-kura", price: 18500, strikethrough: 46250, hpp: 2200, stock: 15 }
+    ]
+  },
+  {
+    id: "couple", name: "Paket Couple / Pasangan (Isi 2)", theme: "peach", emoji: "💑",
+    variants: [
+      { id: "isi2", label: "Isi 2 Gelang", price: 15900, strikethrough: 39750, hpp: 1500, stock: 24 }
+    ]
+  },
+  {
+    id: "polos-classic", name: "Tridatu Polos Classic", theme: "mint", emoji: "🧵",
+    variants: [
+      { id: "polos", label: "Polos Tanpa Mote", price: 10900, strikethrough: 27250, hpp: 150, stock: 50 }
+    ]
+  },
+  {
+    id: "mote-3", name: "Seri 3 Mote Besar", theme: "blue", emoji: "🔵",
+    variants: [
+      { id: "tanpa", label: "Tanpa Liontin", price: 15500, strikethrough: 38750, hpp: 1450, stock: 20 },
+      { id: "liontin", label: "+ Liontin Kura-kura", price: 18500, strikethrough: 46250, hpp: 2200, stock: 14 }
+    ]
+  },
+  {
+    id: "mote-5", name: "Seri 5 Mote Besar", theme: "lav", emoji: "🟣",
+    variants: [
+      { id: "tanpa", label: "Tanpa Liontin", price: 18900, strikethrough: 47250, hpp: 2350, stock: 16 },
+      { id: "liontin", label: "+ Liontin Kura-kura", price: 21900, strikethrough: 54750, hpp: 3100, stock: 10 }
+    ]
+  },
+  {
+    id: "mote-7", name: "Seri 7 Mote Besar", theme: "amber", emoji: "🟠",
+    variants: [
+      { id: "tanpa", label: "Tanpa Liontin", price: 22000, strikethrough: 55000, hpp: 3200, stock: 12 },
+      { id: "liontin", label: "+ Liontin Kura-kura", price: 24900, strikethrough: 62250, hpp: 3950, stock: 8 }
+    ]
+  },
+  {
+    id: "liontin-saja", name: "Liontin Kura-kura Saja", theme: "mint", emoji: "🐢",
+    variants: [
+      { id: "std", label: "Liontin Kura-kura", price: 13500, strikethrough: 33750, hpp: 900, stock: 30 }
+    ]
+  }
+];
+
+/* =====================================================================
+   3. 20 KATALOG DETAIL GELANG LOKA KILAU (12 Zodiac/Bulan + 3 Aura + 5 Weton)
+   ===================================================================== */
+const DEFAULT_GALLERY = [
+  // 12 Zodiac & Bulan (1 mote besar + 2 hitam kecil) -> default ambil dari halaman 1 PDF
+  { id: "z-aquarius", group: "Zodiac & Bulan", pdfPage: 1, name: "Aquarius · Januari", sub: "Putih Porselen", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Putih Porselen", "Hitam Kecil"], smallEnds: true, stock: 20 },
+  { id: "z-pisces",   group: "Zodiac & Bulan", pdfPage: 1, name: "Pisces · Februari", sub: "Hijau Lemon", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Hijau Lemon", "Hitam Kecil"], smallEnds: true, stock: 20 },
+  { id: "z-aries",    group: "Zodiac & Bulan", pdfPage: 1, name: "Aries · Maret", sub: "Kuning Gading", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Kuning Gading", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-taurus",   group: "Zodiac & Bulan", pdfPage: 1, name: "Taurus · April", sub: "Hijau Mint", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Hijau Mint", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-gemini",   group: "Zodiac & Bulan", pdfPage: 1, name: "Gemini · Mei", sub: "Merah Cabai", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Merah Cabai", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-cancer",   group: "Zodiac & Bulan", pdfPage: 1, name: "Cancer · Juni", sub: "Merah Anggur", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Merah Anggur", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-leo",      group: "Zodiac & Bulan", pdfPage: 1, name: "Leo · Juli (Doorbuster)", sub: "Krem Marmer", price: 8000, strikethrough: 20000, hpp: 750, beads: ["Hitam Kecil", "Krem Marmer", "Hitam Kecil"], smallEnds: true, stock: 25 },
+  { id: "z-virgo",    group: "Zodiac & Bulan", pdfPage: 1, name: "Virgo · Agustus", sub: "Abu Asap", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Abu Asap", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-libra",    group: "Zodiac & Bulan", pdfPage: 1, name: "Libra · September", sub: "Cokelat Kopi", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Cokelat Kopi", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-scorpio",  group: "Zodiac & Bulan", pdfPage: 1, name: "Scorpio · Oktober", sub: "Ungu Lavender", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Ungu Lavender", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-sagitarius", group: "Zodiac & Bulan", pdfPage: 1, name: "Sagitarius · November", sub: "Oranye Madu", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Oranye Madu", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  { id: "z-capricorn",  group: "Zodiac & Bulan", pdfPage: 1, name: "Capricorn · Desember", sub: "Hijau Zamrud", price: 12900, strikethrough: 32250, hpp: 750, beads: ["Hitam Kecil", "Hijau Zamrud", "Hitam Kecil"], smallEnds: true, stock: 18 },
+  // 3 Aura -> halaman 5 PDF
+  { id: "a-3mote", group: "Aura", pdfPage: 5, name: "Aura 3 Mote", sub: "Oranye Madu · Hijau Lemon · Merah Cabai", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Oranye Madu", "Hijau Lemon", "Merah Cabai"], smallEnds: false, stock: 16 },
+  { id: "a-5mote", group: "Aura", pdfPage: 5, name: "Aura 5 Mote", sub: "Krem Marmer · Hijau Mint · Oranye Madu · Cokelat Kopi · Putih Porselen", price: 18900, strikethrough: 47250, hpp: 2350, beads: ["Krem Marmer", "Hijau Mint", "Oranye Madu", "Cokelat Kopi", "Putih Porselen"], smallEnds: false, stock: 14 },
+  { id: "a-7mote", group: "Aura", pdfPage: 5, name: "Aura 7 Mote", sub: "Hijau Zamrud · Cokelat Kopi · Krem Marmer · Kuning Gading · Ungu Lavender · Putih Porselen · Hijau Mint", price: 22000, strikethrough: 55000, hpp: 3200, beads: ["Hijau Zamrud", "Cokelat Kopi", "Krem Marmer", "Kuning Gading", "Ungu Lavender", "Putih Porselen", "Hijau Mint"], smallEnds: false, stock: 12 },
+  // 5 Weton / Pasaran -> halaman 6 PDF
+  { id: "w-legi",   group: "Weton / Pasaran", pdfPage: 6, name: "Pasaran Legi", sub: "Hijau Zamrud · Oranye Madu · Hijau Zamrud", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Hijau Zamrud", "Oranye Madu", "Hijau Zamrud"], smallEnds: false, stock: 15 },
+  { id: "w-pahing", group: "Weton / Pasaran", pdfPage: 6, name: "Pasaran Pahing", sub: "Krem Marmer · Ungu Lavender · Krem Marmer", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Krem Marmer", "Ungu Lavender", "Krem Marmer"], smallEnds: false, stock: 15 },
+  { id: "w-pon",    group: "Weton / Pasaran", pdfPage: 6, name: "Pasaran Pon", sub: "Kuning Gading · Cokelat Kopi · Kuning Gading", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Kuning Gading", "Cokelat Kopi", "Kuning Gading"], smallEnds: false, stock: 15 },
+  { id: "w-wage",   group: "Weton / Pasaran", pdfPage: 6, name: "Pasaran Wage", sub: "Putih Porselen · Hijau Zamrud · Putih Porselen", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Putih Porselen", "Hijau Zamrud", "Putih Porselen"], smallEnds: false, stock: 15 },
+  { id: "w-kliwon", group: "Weton / Pasaran", pdfPage: 6, name: "Pasaran Kliwon", sub: "Oranye Madu · Abu Asap · Oranye Madu", price: 15500, strikethrough: 38750, hpp: 1450, beads: ["Oranye Madu", "Abu Asap", "Oranye Madu"], smallEnds: false, stock: 15 }
+];
+
+const DEFAULT_CFG = {
+  store: "Toko Aksesoris Gelang",
+  minStock: 10,
+  rates: { komisi: 10, dinamis: 8, growth: 2.5, iklan: 27.5, pajak: 0 },
+  proses: 1250,
+  logistik: 990,
+  packing: 500,
+  catalog: DEFAULT_ETALASE,
+  gallery: DEFAULT_GALLERY,
+  photos: {} // { galleryId: dataURL }
+};
+
+const THEME_MAP = {
+  peach: "bg-[#FFF0EC] text-[#C2410C] border-[#FFE0D6]",
+  lav:   "bg-[#F3EEFF] text-[#6D28D9] border-[#E5DBFF]",
+  blue:  "bg-[#EAF2FF] text-[#0A66FF] border-[#D4E5FF]",
+  mint:  "bg-[#E6F9F2] text-[#047857] border-[#CCF2E4]",
+  amber: "bg-[#FFF8E6] text-[#B45309] border-[#FDECC8]"
+};
+
+/* =====================================================================
+   4. STATE & PERSISTENCE
+   ===================================================================== */
+const clone = o => JSON.parse(JSON.stringify(o));
+let cfg = clone(DEFAULT_CFG);
+const D = { orders: [], expenses: [] };
+
+let state = {
+  tab: "home",        // home | ord | stk | fin
+  stkMode: "gallery", // gallery (20 katalog) | etalase (10 etalase harga)
+  galGroup: "all",    // all | Zodiac & Bulan | Aura | Weton / Pasaran
+  month: "all",
+  flt: "all",
+  ordSearch: "",
+  ordLimit: 40,
+  stkSearch: "",
+  selMode: false,
+  selIds: new Set(),
+  sheet: null,
+  sheetTab: "manual",
+  editingOrder: null,
+  catIdx: null,
+  photoTargetId: null,
+  pdfDoc: null,
+  pdfPageNum: 1,
+  pdfCrop: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+  pdfPagesCache: {},
+  cart: [],
+  draft: {},
+  confirmAction: null
+};
+
+const $ = s => document.querySelector(s);
+const rp = n => (n < 0 ? "-" : "") + "Rp" + Math.abs(Math.round(n || 0)).toLocaleString("id-ID");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+const num = v => Math.round(Number(v) || 0);
+const MN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const fd = d => { const p = (d || "").split("-"); return p.length === 3 ? (+p[2]) + " " + MN[+p[1] - 1] : "-"; };
+const newId = () => "GLG-" + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 4).toUpperCase();
+
+function parseNum(v) {
+  if (typeof v === "number") return isFinite(v) ? v : 0;
+  let s = String(v ?? "").trim().replace(/[^\d.,-]/g, "");
+  if (!s || s === "-") return 0;
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (s.includes(",")) { const p = s.split(","); s = (p.length === 2 && p[1].length <= 2) ? s.replace(",", ".") : s.replace(/,/g, ""); }
+  const n = Number(s);
+  return isFinite(n) ? n : 0;
+}
+
+function persist() {
+  try {
+    // Simpan metadata ringan di localStorage (hindari limit 5MB karena foto besar)
+    const cfgLite = { ...cfg, photos: {} };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ cfg: cfgLite, orders: D.orders, expenses: D.expenses }));
+  } catch (e) {
+    toast("Memori localStorage penuh! Cadangkan JSON.");
+  }
+}
+
+/* IndexedDB untuk menyimpan foto asli katalog & PDF bytes */
+const IDB_NAME = "toko_aksesoris_gelang_media_v1";
+let idbPromise = null;
+function openMediaDB() {
+  if (idbPromise) return idbPromise;
+  idbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("photos")) db.createObjectStore("photos");
+      if (!db.objectStoreNames.contains("pdf")) db.createObjectStore("pdf");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return idbPromise;
+}
+async function idbSet(storeName, key, val) {
+  try {
+    const db = await openMediaDB();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(storeName, "readwrite");
+      tx.objectStore(storeName).put(val, key);
+      tx.oncomplete = () => res(true);
+      tx.onerror = () => rej(tx.error);
+    });
+  } catch (e) { return false; }
+}
+async function idbGet(storeName, key) {
+  try {
+    const db = await openMediaDB();
+    return new Promise((res) => {
+      const tx = db.transaction(storeName, "readonly");
+      const req = tx.objectStore(storeName).get(key);
+      req.onsuccess = () => res(req.result ?? null);
+      req.onerror = () => res(null);
+    });
+  } catch (e) { return null; }
+}
+async function loadMediaFromIDB() {
+  try {
+    const db = await openMediaDB();
+    const tx = db.transaction(["photos", "pdf"], "readonly");
+    const pStore = tx.objectStore("photos");
+
+    const readStore = store => new Promise(resolve => {
+      const entries = [];
+      if (typeof store.openCursor === "function") {
+        const curReq = store.openCursor();
+        curReq.onsuccess = () => {
+          const cursor = curReq.result;
+          if (cursor) {
+            entries.push([cursor.key, cursor.value]);
+            cursor.continue();
+          } else {
+            resolve(entries);
+          }
+        };
+        curReq.onerror = () => resolve([]);
+      } else {
+        const keysReq = store.getAllKeys();
+        const valsReq = store.getAll();
+        let done = 0;
+        const finish = () => {
+          if (++done < 2) return;
+          const keys = keysReq.result || [];
+          const vals = valsReq.result || [];
+          resolve(keys.map((k, i) => [k, vals[i]]));
+        };
+        keysReq.onsuccess = finish;
+        valsReq.onsuccess = finish;
+        keysReq.onerror = () => resolve([]);
+        valsReq.onerror = () => resolve([]);
+      }
+    });
+
+    const photoEntries = await readStore(pStore);
+    photoEntries.forEach(([k, v]) => { cfg.photos[k] = v; });
+
+    const pdfBuf = await idbGet("pdf", "loka_kilau_pdf");
+    if (pdfBuf && window.pdfjsLib) {
+      try {
+        state.pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(pdfBuf) }).promise;
+      } catch (e) {}
+    }
+
+    if (photoEntries.length) render();
+  } catch (e) {}
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const p = JSON.parse(raw);
+    if (p.cfg) {
+      cfg = {
+        ...clone(DEFAULT_CFG),
+        ...p.cfg,
+        rates: { ...DEFAULT_CFG.rates, ...(p.cfg.rates || {}) },
+        photos: p.cfg.photos || {}
+      };
+      if (!Array.isArray(cfg.catalog) || !cfg.catalog.length) cfg.catalog = clone(DEFAULT_ETALASE);
+      if (!Array.isArray(cfg.gallery) || !cfg.gallery.length) cfg.gallery = clone(DEFAULT_GALLERY);
+    }
+    if (Array.isArray(p.orders)) D.orders = p.orders;
+    if (Array.isArray(p.expenses)) D.expenses = p.expenses;
+  } catch (e) {}
+}
+loadLocal();
+
+/* =====================================================================
+   5. LOGO & ILUSTRASI SVG GELANG TRIDATU AKURAT
+   ===================================================================== */
+const LOGO_SVG = (size = 40) => `
+  <div class="shrink-0 grid place-items-center rounded-2xl bg-brand shadow-[0_6px_16px_rgba(10,102,255,0.3)]" style="width:${size}px;height:${size}px">
+    <svg width="${Math.round(size * 0.62)}" height="${Math.round(size * 0.62)}" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="16" cy="17" r="10" stroke="white" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="16" cy="6.5" r="2.6" fill="white"/>
+      <circle cx="10.2" cy="8.7" r="1.9" fill="white" fill-opacity="0.9"/>
+      <circle cx="21.8" cy="8.7" r="1.9" fill="white" fill-opacity="0.9"/>
+      <path d="M16 12.5V14.2M12.5 17C12.5 15.1 14 13.5 16 13.5" stroke="white" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.55"/>
+    </svg>
+  </div>
+`;
+
+function braceletSvg(item, size = 110) {
+  const beads = item.beads || ["Putih Porselen"];
+  const n = beads.length;
+  const cx = 60, cy = 58, r = 40;
+  // Posisi mote di busur bawah
+  const span = Math.min(115, 22 * Math.max(1, n - 1) + (n === 1 ? 0 : 10));
+  const startDeg = 90 - span / 2;
+  const beadNodes = beads.map((bName, i) => {
+    const deg = n === 1 ? 90 : startDeg + (span / (n - 1)) * i;
+    const rad = deg * Math.PI / 180;
+    const bx = cx + r * Math.cos(rad);
+    const by = cy + r * Math.sin(rad);
+    const mc = MOTE_COLORS[bName] || MOTE_COLORS["Putih Porselen"];
+    const isSmall = item.smallEnds && (i === 0 || i === n - 1);
+    const br = isSmall ? 4.4 : (n >= 7 ? 6.2 : n >= 5 ? 7.2 : 8.5);
+    return `
+      <g>
+        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${br}" fill="${mc.hex}" stroke="${mc.stroke}" stroke-width="1.1"/>
+        ${!isSmall ? `<circle cx="${(bx - br * 0.25).toFixed(1)}" cy="${(by - br * 0.25).toFixed(1)}" r="${(br * 0.32).toFixed(1)}" fill="white" fill-opacity="0.55"/>` : ""}
+        ${bName === "Putih Porselen" ? `<circle cx="${(bx + 2).toFixed(1)}" cy="${(by + 1.5).toFixed(1)}" r="1.4" fill="#0EA5E9"/>` : ""}
+      </g>
+    `;
+  }).join("");
+
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 120 116" fill="none" xmlns="http://www.w3.org/2000/svg" class="drop-shadow-sm">
+      <!-- Tali Tridatu (Merah-Putih-Hitam) -->
+      <circle cx="${cx}" cy="${cy}" r="${r}" stroke="#18181B" stroke-width="5.2"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" stroke="#DC2626" stroke-width="5.2" stroke-dasharray="6 12" stroke-dashoffset="0"/>
+      <circle cx="${cx}" cy="${cy}" r="${r}" stroke="#FFFFFF" stroke-width="5.2" stroke-dasharray="6 12" stroke-dashoffset="6"/>
+      <!-- Simpul kiri & kanan -->
+      <circle cx="24" cy="74" r="3.6" fill="#18181B" stroke="#DC2626" stroke-width="1.2"/>
+      <circle cx="96" cy="74" r="3.6" fill="#18181B" stroke="#DC2626" stroke-width="1.2"/>
+      ${beadNodes}
+    </svg>
+  `;
+}
+
+function renderCatalogVisual(item, size = 104) {
+  const photo = cfg.photos && cfg.photos[item.id];
+  if (photo) {
+    return `<img src="${photo}" alt="${esc(item.name)}" class="w-full h-full object-cover rounded-2xl">`;
+  }
+  return `<div class="w-full h-full grid place-items-center bg-gradient-to-br from-slate-50 to-brand-soft/50 rounded-2xl">${braceletSvg(item, size)}</div>`;
+}
+
+const ICONS = {
+  home: '<path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  wallet: '<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15.5 14.5h2"/>',
+  search: '<circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.8-3.8"/>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',
+  chart: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  cam: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  chevR: '<path d="M9 18l6-6-6-6"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  trash: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
+  dl: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>'
+};
+const I = (n, z = 20, cls = "") => `<svg class="${cls}" width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[n] || ""}</svg>`;
+
+/* =====================================================================
+   6. KALKULATOR KEUANGAN, POTONGAN 48% + Rp 2.740 & BAGI HASIL 3 POS
+   ===================================================================== */
+function calcOrder(o) {
+  const items = Array.isArray(o.items) ? o.items : [];
+  let sub = 0, hppBahan = 0;
+  if (o.subtotalOverride != null && o.subtotalOverride !== "") sub = num(o.subtotalOverride);
+  else items.forEach(i => { sub += num(i.price) * num(i.q); });
+  items.forEach(i => { hppBahan += num(i.hpp) * num(i.q); });
+
+  const r = cfg.rates;
+  const pctTotal = (Number(r.komisi) + Number(r.dinamis) + Number(r.growth) + Number(r.iklan) + Number(r.pajak)) / 100;
+  const pctFee = Math.round(sub * pctTotal);
+  const proses = o.proses != null ? num(o.proses) : num(cfg.proses);
+  const logistik = o.logistik != null ? num(o.logistik) : num(cfg.logistik);
+  const packing = o.packing != null ? num(o.packing) : num(cfg.packing);
+
+  const isRefund = !!o.refund;
+  const estPayout = isRefund ? 0 : Math.max(0, sub - pctFee - proses - logistik);
+  const settled = !isRefund && o.actual != null && o.actual !== "";
+  const payout = isRefund ? 0 : (settled ? num(o.actual) : estPayout);
+  const totalHppPacking = isRefund ? 0 : (hppBahan + packing);
+  const laba = isRefund ? 0 : (payout - totalHppPacking);
+
+  return { sub, pctFee, proses, logistik, packing, hppBahan, totalHppPacking, estPayout, payout, laba, settled, isRefund };
+}
+
+function inMonth(d) { return state.month === "all" || (d || "").startsWith(state.month); }
+function getMonths() {
+  return [...new Set([...D.orders, ...D.expenses].map(x => (x.date || "").slice(0, 7)).filter(Boolean))].sort().reverse();
+}
+
+function calcStats() {
+  const os = D.orders.filter(o => inMonth(o.date));
+  const ex = D.expenses.filter(e => inMonth(e.date)).reduce((a, e) => a + num(e.amount), 0);
+  const s = { n: os.length, todayN: 0, omzet: 0, cair: 0, pend: 0, payoutTotal: 0, hppPacking: 0, fee: 0, laba: 0, unset: 0, refund: 0, ex };
+  const tdy = today();
+  os.forEach(o => {
+    const c = calcOrder(o);
+    if (o.date === tdy) s.todayN++;
+    if (c.isRefund) { s.refund++; return; }
+    s.omzet += c.sub;
+    s.payoutTotal += c.payout;
+    s.hppPacking += c.totalHppPacking;
+    s.fee += (c.pctFee + c.proses + c.logistik);
+    s.laba += c.laba;
+    if (c.settled) s.cair += c.payout;
+    else { s.pend += c.payout; s.unset++; }
+  });
+  // Bagi hasil setelah semua potongan marketplace & pengeluaran lain
+  s.net = s.payoutTotal - s.hppPacking - s.ex;
+  s.person1 = s.net / 2;
+  s.person2 = s.net / 2;
+  return s;
+}
+
+function getLowStock() {
+  const low = [];
+  cfg.gallery.forEach((g, gi) => {
+    if (num(g.stock) <= num(cfg.minStock)) low.push({ gi, name: g.name, sub: g.sub, stock: num(g.stock) });
+  });
+  return low.sort((a, b) => a.stock - b.stock);
+}
+
+/* =====================================================================
+   7. TOAST & CUSTOM CONFIRM
+   ===================================================================== */
+let toastTimer;
+function toast(msg) {
+  const el = $("#toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+}
+
+function askConfirm(title, desc, btnText, onConfirm) {
+  state.confirmAction = { title, desc, btnText, onConfirm };
+  state.sheet = "confirm";
+  renderSheet();
+}
+
+/* =====================================================================
+   8. HEADER & NAVIGASI
+   ===================================================================== */
+function renderHeader() {
+  const lowCount = getLowStock().length;
+  const h = new Date().getHours();
+  const greet = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam";
+  $("#app-header").innerHTML = `
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        ${LOGO_SVG(40)}
+        <div class="min-w-0 leading-tight">
+          <div class="text-[11px] font-medium text-slate-500">${greet} 👋</div>
+          <div class="text-[15px] font-extrabold text-slate-900 truncate">${esc(cfg.store)}</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button data-act="quick-search" aria-label="Cari pesanan" class="w-10 h-10 rounded-full bg-white border border-slate-200/80 text-slate-700 grid place-items-center shadow-xs hover:border-brand hover:text-brand transition">${I("search", 18)}</button>
+        <button data-open="notif" aria-label="Notifikasi stok" class="relative w-10 h-10 rounded-full bg-white border border-slate-200/80 text-slate-700 grid place-items-center shadow-xs hover:border-brand hover:text-brand transition">
+          ${I("bell", 18)}
+          ${lowCount ? `<span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold grid place-items-center">${lowCount}</span>` : ""}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+function renderCatalogVisual(item) {
+  const photo = cfg.photos && cfg.photos[item.id];
+  if (photo) {
+    return `<img src="${photo}" alt="${esc(item.name)}" class="w-full h-full object-cover rounded-2xl" loading="lazy">`;
+  }
+  const pageHint = item.pdfPage ? `Hal. ${item.pdfPage}` : "PDF";
+  return `
+    <div class="w-full h-full rounded-2xl bg-slate-100 border border-dashed border-slate-300 flex flex-col items-center justify-center p-2 text-center select-none">
+      <div class="w-8 h-8 rounded-xl bg-white text-slate-500 grid place-items-center shadow-xs mb-1">${I("cam", 16)}</div>
+      <div class="text-[10px] font-bold text-slate-600 leading-tight">Foto Asli PDF</div>
+      <div class="text-[9px] text-slate-400 mt-0.5">${pageHint} · Klik Ubah Foto</div>
+    </div>
+  `;
+}
+
+function renderNav() {
+  const navBtn = (k, icon, label) => {
+    const active = state.tab === k;
+    return `
+      <button data-go="${k}" class="flex flex-col items-center gap-0.5 py-1.5 px-2 rounded-2xl transition ${active ? "text-brand font-bold" : "text-slate-400 font-medium hover:text-slate-600"}">
+        ${I(icon, 20)}
+        <span class="text-[10.5px]">${label}</span>
+      </button>
+    `;
+  };
+  $("#app-nav").innerHTML = `
+    <div class="pointer-events-auto max-w-md mx-auto bg-white/95 backdrop-blur-lg border border-slate-200/70 rounded-[28px] shadow-nav px-3 py-2 grid grid-cols-5 items-center">
+      ${navBtn("home", "home", "Beranda")}
+      ${navBtn("ord", "receipt", "Pesanan")}
+      <div class="flex justify-center">
+        <button data-open="order" class="w-[52px] h-[52px] -mt-6 rounded-full bg-brand text-white grid place-items-center shadow-float ring-4 ring-surface active:scale-95 transition">${I("plus", 26)}</button>
+      </div>
+      ${navBtn("stk", "box", "Katalog")}
+      ${navBtn("fin", "wallet", "Keuangan")}
+    </div>
+  `;
+}
+
+/* =====================================================================
+   9. VIEWS: BERANDA, PESANAN, KATALOG (20 + 10 ETALASE), KEUANGAN
+   ===================================================================== */
+function itemLabel(o) {
+  const its = o.items || [];
+  if (!its.length) return o.source === "tiktok_income" ? "Pesanan TikTok Shop" : "Pesanan Gelang";
+  return its.map(i => `${i.name}${i.q > 1 ? " ×" + i.q : ""}`).join(", ");
+}
+
+function orderRowHtml(o, allowSel = false) {
+  const c = calcOrder(o);
+  const stBadge = c.isRefund
+    ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-rose-50 text-rose-600">Refund</span>`
+    : c.settled
+      ? `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-emerald-50 text-emerald-700">Settled</span>`
+      : `<span class="px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-amber-50 text-amber-700">Pending</span>`;
+  const isSel = state.selMode && allowSel && state.selIds.has(o.id);
+  const attr = allowSel && state.selMode ? `data-toggle-sel="${esc(o.id)}"` : `data-edit-ord="${esc(o.id)}"`;
+  return `
+    <div ${attr} class="flex items-center gap-3 p-3 rounded-2xl bg-white border ${isSel ? "border-brand bg-brand-soft/40" : "border-slate-100"} shadow-[0_4px_14px_rgba(15,23,42,0.03)] cursor-pointer active:scale-[0.98] transition mb-2">
+      ${allowSel && state.selMode ? `<div class="chk ${isSel ? "on" : ""}">${isSel ? I("check", 13) : ""}</div>` : `<div class="w-11 h-11 rounded-2xl bg-pastel-blue grid place-items-center text-lg shrink-0">📿</div>`}
+      <div class="min-w-0 flex-1">
+        <div class="font-semibold text-[13.5px] text-slate-900 truncate">${esc(itemLabel(o))}</div>
+        <div class="text-[11.5px] text-slate-400 mt-0.5">${fd(o.date)} · ${esc(o.id)}</div>
+      </div>
+      <div class="text-right shrink-0">
+        <div class="font-bold text-[13.5px] ${c.laba < 0 || c.isRefund ? "text-rose-600" : "text-slate-900"}">${rp(c.isRefund ? 0 : c.payout)}</div>
+        <div class="mt-0.5">${stBadge}</div>
+      </div>
+    </div>
+  `;
+}
+
+function vHome() {
+  const s = calcStats();
+  const monthOpts = `<option value="all">Semua waktu</option>` + getMonths().map(m => `<option value="${m}" ${m === state.month ? "selected" : ""}>${m}</option>`).join("");
+  const slideLabel = s.unset > 0 ? `Geser untuk settle ${s.unset} order` : "Geser untuk Impor Laporan TikTok";
+
+  const galPreview = cfg.gallery.slice(0, 6).map(g => `
+    <div data-gal-photo="${g.id}" class="shrink-0 w-[142px] bg-white rounded-3xl p-2.5 border border-slate-100 shadow-card cursor-pointer active:scale-95 transition">
+      <div class="aspect-square rounded-2xl overflow-hidden mb-2">${renderCatalogVisual(g, 92)}</div>
+      <div class="font-bold text-[12px] text-slate-900 truncate">${esc(g.name)}</div>
+      <div class="flex items-center justify-between mt-0.5">
+        <span class="text-[11px] font-bold text-brand">${rp(g.price)}</span>
+        <span class="text-[10px] text-slate-400">${g.stock} pcs</span>
+      </div>
+    </div>
+  `).join("");
+
+  const latest = [...D.orders].sort((a, b) => (b.date || "").localeCompare(a.date || "")).slice(0, 5).map(o => orderRowHtml(o)).join("");
+
+  return `
+    <div class="anim-up space-y-5 pt-2">
+      <div>
+        <h1 class="text-[26px] font-extrabold tracking-tight text-slate-900 leading-[1.2]">
+          Kelola cuan<br>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-xl bg-brand text-white text-[22px] shadow-sm mr-1">${rp(s.net)}</span>
+          bersih!
+        </h1>
+        <div class="flex items-center justify-between mt-3">
+          <span class="text-xs font-medium text-slate-500">${s.todayN} pesanan hari ini · ${s.unset} pending</span>
+          <select id="month-sel" class="text-xs font-semibold bg-white border border-slate-200 rounded-full px-3 py-1.5 text-slate-700 focus:outline-none focus:border-brand">${monthOpts}</select>
+        </div>
+      </div>
+
+      <!-- Slider Interaktif Geser untuk Settle -->
+      <div class="bg-white rounded-[28px] p-4 shadow-card border border-slate-100">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-11 h-11 rounded-2xl bg-pastel-blue text-brand grid place-items-center text-xl shrink-0">📦</div>
+            <div class="min-w-0">
+              <div class="font-bold text-[15px] text-slate-900 truncate">${s.unset > 0 ? `${s.unset} Pesanan Pending` : "Semua Pesanan Aman"}</div>
+              <div class="text-xs text-slate-500 truncate">Pending ${rp(s.pend)} · Cair ${rp(s.cair)}</div>
+            </div>
+          </div>
+          <button data-act="import" class="w-9 h-9 rounded-full bg-surface text-slate-600 grid place-items-center hover:bg-brand-soft hover:text-brand transition shrink-0">${I("upload", 16)}</button>
+        </div>
+        <div id="settle-slider" class="slide-track" data-mode="${s.unset > 0 ? "settle" : "import"}">
+          <div id="slide-thumb" class="slide-thumb">${I("chevR", 22)}</div>
+          <div id="slide-label" class="slide-label">${slideLabel}</div>
+        </div>
+      </div>
+
+      <!-- Ringkasan Bagi Hasil Singkat -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white rounded-2xl p-3 shadow-card border border-slate-100">
+          <div class="text-[10.5px] text-slate-400 font-medium">HPP & Packing</div>
+          <div class="text-[13.5px] font-extrabold text-slate-900 mt-0.5">${rp(s.hppPacking)}</div>
+        </div>
+        <div class="bg-pastel-blue rounded-2xl p-3 border border-brand/15">
+          <div class="text-[10.5px] text-brand font-semibold">Person 1 (50%)</div>
+          <div class="text-[13.5px] font-extrabold text-brand-dark mt-0.5">${rp(s.person1)}</div>
+        </div>
+        <div class="bg-pastel-mint rounded-2xl p-3 border border-emerald-200/70">
+          <div class="text-[10.5px] text-emerald-700 font-semibold">Person 2 (50%)</div>
+          <div class="text-[13.5px] font-extrabold text-emerald-800 mt-0.5">${rp(s.person2)}</div>
+        </div>
+      </div>
+
+      <!-- Katalog Gelang Preview -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[16px] font-bold text-slate-900">Katalog Gelang Loka Kilau</h2>
+          <div class="flex items-center gap-2">
+            <button data-act="pick-zip" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-brand-soft text-brand">Impor ZIP</button>
+            <button data-go="stk" class="text-xs font-semibold text-brand">Lihat 20 katalog</button>
+          </div>
+        </div>
+        <div class="flex gap-3 overflow-x-auto no-scrollbar pb-2 -mx-5 px-5">${galPreview}</div>
+      </div>
+
+      <!-- Pesanan Terbaru -->
+      <div>
+        <div class="flex items-center justify-between mb-2.5">
+          <h2 class="text-[16px] font-bold text-slate-900">Pesanan terbaru</h2>
+          <button data-go="ord" class="text-xs font-semibold text-brand">Lihat semua</button>
+        </div>
+        ${latest || `
+          <div class="bg-white rounded-3xl p-6 text-center border border-dashed border-slate-200">
+            <div class="text-3xl mb-2">📿</div>
+            <div class="text-sm font-semibold text-slate-700">Belum ada pesanan</div>
+            <p class="text-xs text-slate-400 mt-1 mb-3">Ketuk tombol + di bawah untuk mencatat pesanan pertama.</p>
+            <button data-open="order" class="px-4 py-2 rounded-full bg-brand text-white text-xs font-semibold shadow-sm">+ Tambah Pesanan</button>
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function getFilteredOrders() {
+  const q = state.ordSearch.trim().toLowerCase();
+  return [...D.orders].filter(o => {
+    const c = calcOrder(o);
+    if (state.flt === "pen" && (c.settled || c.isRefund)) return false;
+    if (state.flt === "set" && !c.settled) return false;
+    if (state.flt === "ref" && !c.isRefund) return false;
+    if (q && !(String(o.id).toLowerCase().includes(q) || itemLabel(o).toLowerCase().includes(q) || (o.date || "").includes(q))) return false;
+    return true;
+  }).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.id > a.id ? 1 : -1));
+}
+
+function vOrd() {
+  const list = getFilteredOrders();
+  const seg = [["all", "Semua"], ["pen", "Pending"], ["set", "Settled"], ["ref", "Refund"]].map(([k, l]) =>
+    `<button data-flt="${k}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.flt === k ? "bg-brand text-white shadow-sm" : "bg-white text-slate-600 border border-slate-200"}">${l}</button>`
+  ).join("");
+  const shown = list.slice(0, state.ordLimit).map(o => orderRowHtml(o, true)).join("");
+
+  return `
+    <div class="anim-up pt-2 space-y-3">
+      <div class="flex items-center justify-between">
+        <h1 class="text-[22px] font-extrabold text-slate-900">Pesanan</h1>
+        <div class="flex items-center gap-1.5">
+          <button data-act="import" class="px-3 py-1.5 rounded-full bg-pastel-blue text-brand text-xs font-semibold">Impor Excel</button>
+          <button data-act="sel-mode" class="px-3 py-1.5 rounded-full text-xs font-semibold ${state.selMode ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-700"}">${state.selMode ? "Selesai" : "Pilih"}</button>
+        </div>
+      </div>
+
+      <div class="relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${I("search", 16)}</span>
+        <input id="ord-search" type="search" value="${esc(state.ordSearch)}" placeholder="Cari Order ID, gelang, atau tanggal..." class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:border-brand">
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar">${seg}</div>
+
+      ${state.selMode ? `
+      <div class="sticky top-[68px] z-10 flex items-center justify-between gap-2 bg-slate-900 text-white p-2.5 px-3.5 rounded-2xl shadow-lg">
+        <span class="text-xs font-bold">${state.selIds.size} dipilih</span>
+        <div class="flex items-center gap-1.5">
+          <button data-act="sel-all" class="px-2.5 py-1 rounded-xl bg-white/15 text-[11px] font-semibold">Semua</button>
+          <button data-act="bulk-settle" class="px-2.5 py-1 rounded-xl bg-emerald-500 text-[11px] font-semibold">Settled</button>
+          <button data-act="bulk-del" class="px-2.5 py-1 rounded-xl bg-rose-500 text-[11px] font-semibold">Hapus</button>
+        </div>
+      </div>` : ""}
+
+      <div id="ord-list-wrap">
+        <div class="text-xs text-slate-400 mb-2">${list.length} pesanan ditemukan</div>
+        ${shown || `<div class="bg-white rounded-3xl p-8 text-center text-sm text-slate-400 border border-slate-100">Tidak ada pesanan yang cocok.</div>`}
+        ${list.length > state.ordLimit ? `<button data-act="ord-more" class="w-full py-2.5 mt-2 rounded-2xl bg-brand-soft text-brand text-xs font-bold">Muat lebih banyak (${list.length - state.ordLimit} tersisa)</button>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function vStk() {
+  const q = state.stkSearch.trim().toLowerCase();
+  const modePill = (m, lbl) => `<button data-stkmode="${m}" class="flex-1 py-2 rounded-full text-xs font-bold transition ${state.stkMode === m ? "bg-brand text-white shadow-sm" : "text-slate-600"}">${lbl}</button>`;
+
+  let content = "";
+  if (state.stkMode === "gallery") {
+    const groups = ["all", "Zodiac & Bulan", "Aura", "Weton / Pasaran"];
+    const grpPills = groups.map(g => `<button data-galgrp="${g}" class="shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold transition ${state.galGroup === g ? "bg-slate-900 text-white" : "bg-white border border-slate-200 text-slate-600"}">${g === "all" ? "Semua (20)" : g}</button>`).join("");
+    const items = cfg.gallery.filter(g => (state.galGroup === "all" || g.group === state.galGroup) && (!q || g.name.toLowerCase().includes(q) || g.sub.toLowerCase().includes(q)));
+
+    content = `
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${grpPills}</div>
+      <div class="grid grid-cols-2 gap-3">
+        ${items.map(g => `
+          <div class="bg-white rounded-3xl p-3 border border-slate-100 shadow-card flex flex-col">
+            <div class="relative aspect-square rounded-2xl overflow-hidden mb-2.5">
+              ${renderCatalogVisual(g)}
+              <button data-open-photo="${g.id}" class="absolute bottom-2 right-2 px-2 py-1 rounded-full bg-slate-900/80 backdrop-blur-sm text-white text-[10px] font-semibold flex items-center gap-1 hover:bg-brand transition">
+                ${I("cam", 11)} Ubah Foto
+              </button>
+            </div>
+            <span class="inline-block w-fit px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-brand-soft text-brand mb-1">${esc(g.group)}</span>
+            <div class="font-bold text-[13px] text-slate-900 leading-snug">${esc(g.name)}</div>
+            <div class="flex flex-wrap gap-1 mt-1.5">
+              ${g.beads.filter(b => b !== "Hitam Kecil").slice(0, 4).map(b => `<span class="w-3.5 h-3.5 rounded-full border border-black/15" style="background:${(MOTE_COLORS[b] || {}).hex || "#ccc"}" title="${esc(b)}"></span>`).join("")}
+              ${g.smallEnds ? `<span class="text-[9.5px] text-slate-400 ml-0.5">+2 hitam</span>` : ""}
+            </div>
+            <div class="text-[10.5px] text-slate-400 line-clamp-2 mt-1">${esc(g.sub)}</div>
+            <div class="mt-auto pt-2 flex items-center justify-between border-t border-slate-100">
+              <div>
+                <div class="text-[9.5px] line-through text-slate-400">${rp(g.strikethrough)}</div>
+                <div class="text-[13px] font-extrabold text-brand">${rp(g.price)}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ${g.stock <= cfg.minStock ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"}">${g.stock} pcs</span>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+    `;
+  } else {
+    const filtered = cfg.catalog.map((cat, idx) => ({ cat, idx })).filter(({ cat }) =>
+      !q || cat.name.toLowerCase().includes(q) || cat.variants.some(v => v.label.toLowerCase().includes(q))
+    );
+    content = `
+      <div class="space-y-3">
+        ${filtered.map(({ cat, idx }) => {
+          const tCls = THEME_MAP[cat.theme] || THEME_MAP.blue;
+          return `
+            <div data-cat="${idx}" class="bg-white rounded-3xl p-4 shadow-card border border-slate-100 cursor-pointer active:scale-[0.99] transition">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-10 h-10 rounded-2xl border ${tCls} grid place-items-center text-lg shrink-0">${cat.emoji}</div>
+                  <div class="min-w-0">
+                    <div class="font-bold text-[14px] text-slate-900 truncate">${esc(cat.name)}</div>
+                    <div class="text-[11px] text-slate-400">${cat.variants.length} varian · Diskon 60% aktif</div>
+                  </div>
+                </div>
+                <span class="text-slate-300">${I("chevR", 18)}</span>
+              </div>
+              <div class="space-y-1.5">
+                ${cat.variants.map(v => {
+                  const est = calcOrder({ items: [{ price: v.price, hpp: v.hpp, q: 1 }] });
+                  return `
+                    <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-surface text-xs">
+                      <div class="min-w-0">
+                        <div class="font-semibold text-slate-800 truncate">${esc(v.label)}</div>
+                        <div class="text-[11px] text-slate-400"><span class="line-through mr-1">${rp(v.strikethrough)}</span><span class="font-bold text-brand">${rp(v.price)}</span> · HPP ${rp(v.hpp)}</div>
+                      </div>
+                      <div class="text-right shrink-0">
+                        <span class="px-2 py-0.5 rounded-full font-bold text-[11px] bg-emerald-50 text-emerald-700">${v.stock} pcs</span>
+                        <div class="text-[10.5px] font-semibold text-emerald-600 mt-0.5">+${rp(est.laba)}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="anim-up pt-2 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-[22px] font-extrabold text-slate-900">Katalog & Etalase</h1>
+          <p class="text-xs text-slate-500">20 desain gelang Loka Kilau & 10 etalase harga diskon 60%</p>
+        </div>
+        <button data-act="pick-zip" class="shrink-0 px-3 py-2 rounded-2xl bg-brand text-white text-xs font-bold shadow-sm flex items-center gap-1.5">${I("upload", 14)} Impor ZIP</button>
+      </div>
+      <div class="flex p-1 rounded-full bg-white border border-slate-200">
+        ${modePill("gallery", "20 Katalog Foto")}
+        ${modePill("etalase", "10 Etalase Harga")}
+      </div>
+      <div class="relative">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${I("search", 16)}</span>
+        <input id="stk-search" type="search" value="${esc(state.stkSearch)}" placeholder="Cari nama gelang atau warna mote..." class="w-full h-11 pl-10 pr-4 rounded-2xl bg-white border border-slate-200 text-sm focus:outline-none focus:border-brand">
+      </div>
+      ${content}
+    </div>
+  `;
+}
+
+function vFin() {
+  const s = calcStats();
+  const monthOpts = `<option value="all">Semua waktu</option>` + getMonths().map(m => `<option value="${m}" ${m === state.month ? "selected" : ""}>${m}</option>`).join("");
+  const expRows = [...D.expenses].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(e => `
+    <div class="flex items-center justify-between gap-3 py-2.5 border-b border-slate-100 last:border-0">
+      <div class="min-w-0">
+        <div class="font-semibold text-[13px] text-slate-800">${esc(e.cat)} ${e.note ? `· <span class="font-normal text-slate-500">${esc(e.note)}</span>` : ""}</div>
+        <div class="text-[11px] text-slate-400">${fd(e.date)}</div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="font-bold text-sm text-rose-600">-${rp(e.amount)}</span>
+        <button data-del-exp="${esc(e.id)}" class="p-1.5 rounded-xl bg-rose-50 text-rose-600">${I("trash", 14)}</button>
+      </div>
+    </div>
+  `).join("");
+
+  return `
+    <div class="anim-up pt-2 space-y-4">
+      <div class="flex items-center justify-between">
+        <h1 class="text-[22px] font-extrabold text-slate-900">Keuangan</h1>
+        <select id="month-sel" class="text-xs font-semibold bg-white border border-slate-200 rounded-full px-3 py-1.5">${monthOpts}</select>
+      </div>
+
+      <!-- Ringkasan Payout Bersih -->
+      <div class="bg-brand text-white rounded-3xl p-5 shadow-float">
+        <div class="text-xs text-white/80 font-medium">Laba Bersih Siap Dibagi (${state.month === "all" ? "Semua Waktu" : state.month})</div>
+        <div class="text-3xl font-extrabold mt-1 tracking-tight">${rp(s.net)}</div>
+        <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-white/20 text-xs">
+          <div><div class="text-white/75">Omzet</div><div class="font-bold text-sm mt-0.5">${rp(s.omzet)}</div></div>
+          <div><div class="text-white/75">Potongan 48% + Tetap</div><div class="font-bold text-sm mt-0.5">${rp(-s.fee)}</div></div>
+          <div><div class="text-white/75">Payout Marketplace</div><div class="font-bold text-sm mt-0.5">${rp(s.payoutTotal)}</div></div>
+          <div><div class="text-white/75">Pengeluaran Lain</div><div class="font-bold text-sm mt-0.5">${rp(-s.ex)}</div></div>
+        </div>
+      </div>
+
+      <!-- FITUR BAGI HASIL 3 POS -->
+      <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100 space-y-3">
+        <div>
+          <div class="font-bold text-[15px] text-slate-900">Pembagian Hasil (3 Pos)</div>
+          <p class="text-[11.5px] text-slate-500">Setelah dikurangi semua potongan marketplace & pengeluaran</p>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-surface">
+          <div><div class="text-xs font-bold text-slate-800">1. Pos HPP & Packing</div><div class="text-[10.5px] text-slate-400">Modal bahan & operasional tiap gelang</div></div>
+          <div class="font-extrabold text-sm text-slate-900">${rp(s.hppPacking)}</div>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-pastel-blue border border-brand/15">
+          <div><div class="text-xs font-bold text-brand">2. Person 1 (50%)</div><div class="text-[10.5px] text-brand/75">50% dari sisa laba bersih</div></div>
+          <div class="font-extrabold text-sm text-brand-dark">${rp(s.person1)}</div>
+        </div>
+        <div class="flex items-center justify-between p-3 rounded-2xl bg-pastel-mint border border-emerald-200/70">
+          <div><div class="text-xs font-bold text-emerald-700">3. Person 2 (50%)</div><div class="text-[10.5px] text-emerald-600/80">50% dari sisa laba bersih</div></div>
+          <div class="font-extrabold text-sm text-emerald-800">${rp(s.person2)}</div>
+        </div>
+      </div>
+
+      <!-- Catat Pengeluaran -->
+      <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100">
+        <div class="font-bold text-sm text-slate-900 mb-3">Catat Pengeluaran Operasional</div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="text-[11px] text-slate-500">Tanggal</label><input id="x-date" type="date" value="${today()}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"></div>
+          <div><label class="text-[11px] text-slate-500">Kategori</label><select id="x-cat" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"><option>Bahan baku</option><option>Mote & liontin</option><option>Packing</option><option>Iklan</option><option>Lainnya</option></select></div>
+          <div><label class="text-[11px] text-slate-500">Nominal (Rp)</label><input id="x-amt" type="number" placeholder="0" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"></div>
+          <div><label class="text-[11px] text-slate-500">Catatan</label><input id="x-note" placeholder="Opsional" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"></div>
+          <div class="col-span-2"><button data-act="save-exp" class="w-full py-2.5 rounded-2xl bg-slate-900 text-white text-xs font-bold">Simpan Pengeluaran</button></div>
+        </div>
+      </div>
+
+      <!-- Riwayat Pengeluaran -->
+      <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100">
+        <div class="font-bold text-sm text-slate-900 mb-1">Riwayat Pengeluaran</div>
+        ${expRows || `<div class="text-xs text-slate-400 py-3 text-center">Belum ada pengeluaran.</div>`}
+      </div>
+
+      <!-- Ekspor & Cadangan -->
+      <div class="bg-white rounded-3xl p-4 shadow-card border border-slate-100 space-y-2.5">
+        <div class="font-bold text-sm text-slate-900">Ekspor & Cadangan Data</div>
+        <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+          <button data-act="exp-pdf" class="py-2.5 rounded-2xl bg-brand text-white flex items-center justify-center gap-1.5">${I("dl", 15)} Unduh PDF</button>
+          <button data-act="exp-xlsx" class="py-2.5 rounded-2xl bg-pastel-mint text-emerald-800 flex items-center justify-center gap-1.5">${I("dl", 15)} Unduh Excel</button>
+          <button data-act="exp-csv" class="py-2.5 rounded-2xl bg-surface text-slate-700 border border-slate-200">Ekspor CSV</button>
+          <button data-act="exp-json" class="py-2.5 rounded-2xl bg-surface text-slate-700 border border-slate-200">Cadangkan JSON</button>
+        </div>
+        <button data-act="imp-json" class="w-full py-2 rounded-2xl bg-pastel-blue text-brand text-xs font-bold">Pulihkan dari JSON</button>
+      </div>
+    </div>
+  `;
+}
+
+/* =====================================================================
+   10. BOTTOM SHEET MODAL
+   ===================================================================== */
+function openOrderSheet(o) {
+  state.editingOrder = o || null;
+  state.cart = o && Array.isArray(o.items) ? clone(o.items) : [];
+  state.draft = o ? {
+    id: o.id,
+    date: o.date || today(),
+    proses: o.proses ?? cfg.proses,
+    logistik: o.logistik ?? cfg.logistik,
+    packing: o.packing ?? cfg.packing,
+    actual: o.actual ?? "",
+    refund: !!o.refund
+  } : {
+    id: "",
+    date: today(),
+    proses: cfg.proses,
+    logistik: cfg.logistik,
+    packing: cfg.packing,
+    actual: "",
+    refund: false
+  };
+  state.sheetTab = "manual";
+  state.sheet = "order";
+  renderSheet();
+}
+
+function renderSheet() {
+  const root = $("#sheet-root");
+  if (!state.sheet) { root.innerHTML = ""; return; }
+
+  const wrap = (title, body) => `
+    <div id="sheet-overlay" class="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-xs flex items-end justify-center anim-fade">
+      <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-t-[32px] p-5 pb-7 shadow-2xl anim-sheet" style="padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));">
+        <div class="w-10 h-1.5 rounded-full bg-slate-200 mx-auto mb-4"></div>
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <h3 class="text-[17px] font-extrabold text-slate-900 truncate">${title}</h3>
+          <button data-close class="w-9 h-9 rounded-full bg-surface text-slate-600 font-bold grid place-items-center shrink-0">&times;</button>
+        </div>
+        ${body}
+      </div>
+    </div>
+  `;
+
+  if (state.sheet === "photo") {
+    const item = cfg.gallery.find(g => g.id === state.photoTargetId);
+    if (!item) { state.sheet = null; root.innerHTML = ""; return; }
+    const hasPdf = !!state.pdfDoc;
+    const crop = state.pdfCrop;
+    const pageOpts = [1, 2, 3, 4, 5, 6].map(p => `<option value="${p}" ${state.pdfPageNum === p ? "selected" : ""}>Halaman ${p}</option>`).join("");
+    const presetRow = (state.pdfPageNum === 5
+      ? [
+          { lbl: "Aura 3 Mote (Kiri)", x: 0.04, y: 0.06, w: 0.56, h: 0.28 },
+          { lbl: "Aura 5 Mote (Tengah)", x: 0.04, y: 0.36, w: 0.56, h: 0.30 },
+          { lbl: "Aura 7 Mote (Bawah)", x: 0.04, y: 0.68, w: 0.56, h: 0.28 }
+        ]
+      : state.pdfPageNum === 6
+        ? [{ lbl: "Weton / Pasaran", x: 0.04, y: 0.08, w: 0.58, h: 0.48 }]
+        : [{ lbl: "Sampul Gelang", x: 0.05, y: 0.04, w: 0.90, h: 0.58 }]
+    ).map((pr, idx) => `<button data-crop-preset="${idx}" class="px-2.5 py-1 rounded-full bg-surface border border-slate-200 text-[11px] font-semibold text-slate-700 hover:border-brand hover:text-brand">${pr.lbl}</button>`).join("");
+
+    root.innerHTML = wrap(`Foto Katalog · ${esc(item.name)}`, `
+      <div class="space-y-3 text-xs">
+        <div class="aspect-square w-44 mx-auto rounded-2xl overflow-hidden border border-slate-200 bg-surface">
+          ${renderCatalogVisual(item)}
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button data-act="pick-photo-file" class="py-2.5 rounded-2xl bg-brand text-white font-bold flex items-center justify-center gap-1.5">
+            ${I("cam", 15)} Upload JPG/PNG/WebP
+          </button>
+          <button data-act="pick-pdf-file" class="py-2.5 rounded-2xl bg-slate-900 text-white font-bold flex items-center justify-center gap-1.5">
+            ${I("upload", 15)} ${hasPdf ? "Ganti PDF" : "Upload PDF"}
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-surface border border-slate-200 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-900">Ambil dari PDF (Halaman 1–6)</span>
+            <select id="pdf-page-sel" class="h-8 px-2.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold">${pageOpts}</select>
+          </div>
+          ${hasPdf ? `
+            <div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-slate-900 border border-slate-300">
+              <canvas id="pdf-preview-canvas" class="w-full h-full object-contain"></canvas>
+              <div id="pdf-crop-box" class="absolute border-2 border-brand bg-brand/15 pointer-events-none" style="left:${crop.x * 100}%;top:${crop.y * 100}%;width:${crop.w * 100}%;height:${crop.h * 100}%"></div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">${presetRow}</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <div><label class="text-[10px] text-slate-500">X %</label><input id="cr-x" type="number" min="0" max="90" value="${Math.round(crop.x * 100)}" class="w-full h-8 px-2 rounded-lg bg-white border border-slate-200"></div>
+              <div><label class="text-[10px] text-slate-500">Y %</label><input id="cr-y" type="number" min="0" max="90" value="${Math.round(crop.y * 100)}" class="w-full h-8 px-2 rounded-lg bg-white border border-slate-200"></div>
+              <div><label class="text-[10px] text-slate-500">W %</label><input id="cr-w" type="number" min="10" max="100" value="${Math.round(crop.w * 100)}" class="w-full h-8 px-2 rounded-lg bg-white border border-slate-200"></div>
+              <div><label class="text-[10px] text-slate-500">H %</label><input id="cr-h" type="number" min="10" max="100" value="${Math.round(crop.h * 100)}" class="w-full h-8 px-2 rounded-lg bg-white border border-slate-200"></div>
+            </div>
+            <button data-act="crop-pdf-save" class="w-full py-2.5 rounded-2xl bg-brand text-white font-bold">Simpan Crop Foto Asli ke Katalog</button>
+          ` : `<p class="text-[11px] text-slate-500">Belum ada file PDF tersimpan. Klik <b>Upload PDF</b> (<i>Katalog Gelang - Loka Kilau.pdf</i>) untuk mengekstrak foto asli per halaman.</p>`}
+        </div>
+      </div>
+    `);
+    if (hasPdf) renderPdfPreviewCanvas();
+    return;
+  }
+
+  if (state.sheet === "confirm" && state.confirmAction) {
+    const a = state.confirmAction;
+    root.innerHTML = wrap(a.title, `
+      <p class="text-sm text-slate-600 mb-5">${esc(a.desc)}</p>
+      <div class="flex gap-2.5">
+        <button data-close class="flex-1 py-3 rounded-2xl bg-surface text-slate-700 text-sm font-semibold">Batal</button>
+        <button data-act="do-confirm" class="flex-1 py-3 rounded-2xl bg-rose-600 text-white text-sm font-bold">${esc(a.btnText)}</button>
+      </div>
+    `);
+    return;
+  }
+
+  if (state.sheet === "notif") {
+    const low = getLowStock();
+    root.innerHTML = wrap("Notifikasi Stok Menipis", low.length ? `
+      <div class="space-y-2">
+        ${low.map(x => `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-pastel-amber border border-[#FDE68A]">
+            <div><div class="text-sm font-bold text-slate-900">${esc(x.name)}</div><div class="text-xs text-amber-800">${esc(x.sub)}</div></div>
+            <span class="px-2.5 py-1 rounded-full bg-white text-rose-600 text-xs font-extrabold">${x.stock} pcs</span>
+          </div>
+        `).join("")}
+      </div>
+    ` : `<p class="text-sm text-slate-500 py-4 text-center">Semua stok katalog aman di atas ${cfg.minStock} pcs. 🎉</p>`);
+    return;
+  }
+
+  if (state.sheet === "cat") {
+    const cat = cfg.catalog[state.catIdx];
+    if (!cat) { state.sheet = null; root.innerHTML = ""; return; }
+    root.innerHTML = wrap(`${cat.emoji} ${esc(cat.name)}`, `
+      <div class="space-y-3">
+        ${cat.variants.map((v, vi) => `
+          <div class="p-3.5 rounded-2xl bg-surface border border-slate-100">
+            <div class="text-xs font-bold text-slate-900 mb-2">${esc(v.label)}</div>
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div><label class="text-[10.5px] text-slate-500">Harga Jual</label><input type="number" data-cv="${vi}|price" value="${v.price}" class="w-full h-9 px-2 mt-0.5 rounded-xl bg-white border border-slate-200 font-semibold"></div>
+              <div><label class="text-[10.5px] text-slate-500">HPP Bahan</label><input type="number" data-cv="${vi}|hpp" value="${v.hpp}" class="w-full h-9 px-2 mt-0.5 rounded-xl bg-white border border-slate-200"></div>
+              <div><label class="text-[10.5px] text-slate-500">Stok</label><input type="number" data-cv="${vi}|stock" value="${v.stock}" class="w-full h-9 px-2 mt-0.5 rounded-xl bg-white border border-slate-200 font-bold text-brand"></div>
+            </div>
+          </div>
+        `).join("")}
+      </div>
+      <button data-act="save-cat" class="w-full mt-4 py-3 rounded-full bg-brand text-white text-sm font-bold shadow-float">Simpan Etalase</button>
+    `);
+    return;
+  }
+
+  if (state.sheet === "order") {
+    const o = state.editingOrder;
+    const pill = (k, lbl) => `<button data-stab="${k}" class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${state.sheetTab === k ? "bg-brand text-white shadow-sm" : "bg-surface text-slate-600"}">${lbl}</button>`;
+    const c = calcOrder({ items: state.cart, proses: state.draft.proses, logistik: state.draft.logistik, packing: state.draft.packing, actual: state.draft.actual, refund: state.draft.refund });
+
+    let body = "";
+    if (state.sheetTab === "manual") {
+      body = `
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-[11px] text-slate-500">Tanggal</label><input id="o-date" type="date" value="${state.draft.date}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"></div>
+            <div><label class="text-[11px] text-slate-500">Order ID</label><input id="o-id" value="${esc(state.draft.id)}" ${o ? "disabled" : ""} placeholder="Otomatis" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200 text-xs"></div>
+          </div>
+          <div>
+            <label class="text-[11px] text-slate-500">Pilih Gelang (20 Katalog)</label>
+            <div class="max-h-40 overflow-y-auto mt-1 space-y-1.5 pr-1">
+              ${cfg.gallery.map(g => `
+                <button data-add-gal="${g.id}" class="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-surface hover:bg-brand-soft/60 text-left text-xs transition active:scale-[0.98]">
+                  <span class="font-semibold text-slate-800 truncate pr-2">${esc(g.name)} <span class="font-normal text-slate-400">(${esc(g.group)})</span></span>
+                  <span class="shrink-0 font-bold text-brand">${rp(g.price)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            ${state.cart.length ? state.cart.map((it, i) => `
+              <div class="flex items-center justify-between p-2.5 rounded-xl bg-brand-soft/60 border border-brand/15 text-xs">
+                <div class="min-w-0 pr-2"><div class="font-bold text-slate-900 truncate">${esc(it.name)}</div><div class="text-[11px] text-slate-500">${rp(it.price)} · HPP ${rp(it.hpp)}</div></div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button data-dec="${i}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold">-</button>
+                  <span class="font-bold w-4 text-center">${it.q}</span>
+                  <button data-inc="${i}" class="w-7 h-7 rounded-lg bg-white border border-slate-200 font-bold">+</button>
+                </div>
+              </div>
+            `).join("") : `<div class="text-xs text-slate-400 text-center py-2">Ketuk gelang di atas untuk menambah.</div>`}
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-900 text-white text-xs space-y-1">
+            <div class="flex justify-between"><span class="text-slate-400">Subtotal</span><span class="font-semibold">${rp(c.sub)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Potongan 48% + Tetap</span><span class="text-rose-300">-${rp(c.pctFee + c.proses + c.logistik)}</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Pos HPP & Packing</span><span class="text-amber-300">-${rp(c.totalHppPacking)}</span></div>
+            <div class="flex justify-between pt-1.5 border-t border-white/15 font-bold text-sm"><span>Est. Laba Bersih</span><span class="${c.laba < 0 ? "text-rose-400" : "text-emerald-400"}">${rp(c.laba)}</span></div>
+          </div>
+        </div>
+      `;
+    } else if (state.sheetTab === "biaya") {
+      body = `
+        <div class="space-y-3 text-xs">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="text-[11px] text-slate-500">Pemrosesan (Rp)</label><input id="o-proses" type="number" value="${state.draft.proses}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200"></div>
+            <div><label class="text-[11px] text-slate-500">Logistik (Rp)</label><input id="o-logistik" type="number" value="${state.draft.logistik}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200"></div>
+            <div><label class="text-[11px] text-slate-500">Packing / Ops (Rp)</label><input id="o-packing" type="number" value="${state.draft.packing}" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200"></div>
+            <div><label class="text-[11px] text-slate-500">Payout Aktual</label><input id="o-actual" type="number" value="${state.draft.actual}" placeholder="Kosong = Pending" class="w-full h-10 px-3 mt-1 rounded-xl border border-slate-200"></div>
+          </div>
+          <label class="flex items-center gap-2 p-3 rounded-xl bg-rose-50 text-rose-700 font-semibold cursor-pointer">
+            <input id="o-refund" type="checkbox" ${state.draft.refund ? "checked" : ""} class="w-4 h-4 accent-rose-600"> Tandai pesanan Refund
+          </label>
+        </div>
+      `;
+    } else {
+      body = `
+        <div class="text-center py-6 px-4 rounded-3xl border-2 border-dashed border-slate-200 bg-surface">
+          <div class="w-12 h-12 rounded-2xl bg-pastel-blue text-brand grid place-items-center mx-auto mb-3">${I("upload", 24)}</div>
+          <div class="font-bold text-sm text-slate-900">Impor Laporan TikTok (.xlsx / .csv)</div>
+          <p class="text-xs text-slate-500 mt-1 mb-4">Otomatis membaca Order ID, subtotal, dan dana cair.</p>
+          <button data-act="import" class="px-5 py-2.5 rounded-full bg-brand text-white text-xs font-bold">Pilih File</button>
+        </div>
+      `;
+    }
+
+    root.innerHTML = wrap(o ? "Edit / Settle Pesanan" : "Tambah Pesanan", `
+      <div class="flex gap-2 mb-4">${pill("manual", "Manual")}${pill("biaya", "Rincian Biaya")}${pill("impor", "Impor")}</div>
+      ${body}
+      ${state.sheetTab !== "impor" ? `
+      <div class="flex gap-2 mt-4">
+        <button data-act="save-order" class="flex-1 py-3 rounded-full bg-brand text-white text-sm font-bold shadow-float">${o ? "Simpan Perubahan" : "Simpan Pesanan"}</button>
+        ${o ? `<button data-act="del-order" class="px-4 py-3 rounded-full bg-rose-50 text-rose-600 text-sm font-bold">${I("trash", 16)}</button>` : ""}
+      </div>` : ""}
+    `);
+  }
+}
+
+/* =====================================================================
+   11. SLIDER INTERAKTIF "GESER UNTUK SETTLE"
+   ===================================================================== */
+function bindSlider() {
+  const track = $("#settle-slider"), thumb = $("#slide-thumb"), label = $("#slide-label");
+  if (!track || !thumb) return;
+  let dragging = false, startX = 0, currX = 0;
+  const maxX = () => track.clientWidth - thumb.clientWidth - 8;
+
+  const onStart = e => { dragging = true; startX = (e.touches ? e.touches[0].clientX : e.clientX) - currX; thumb.style.transition = "none"; };
+  const onMove = e => {
+    if (!dragging) return;
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    currX = Math.max(0, Math.min(maxX(), x - startX));
+    thumb.style.transform = `translateX(${currX}px)`;
+    if (label) label.style.opacity = String(1 - currX / (maxX() || 1));
+  };
+  const onEnd = () => {
+    if (!dragging) return;
+    dragging = false;
+    thumb.style.transition = "transform .2s cubic-bezier(.22,1,.36,1)";
+    if (currX > maxX() * 0.72) {
+      thumb.style.transform = `translateX(${maxX()}px)`;
+      track.classList.add("done");
+      if (label) { label.textContent = "Selesai! ✓"; label.style.opacity = "1"; label.style.paddingLeft = "0"; }
+      setTimeout(() => {
+        if (track.dataset.mode === "settle") {
+          let cnt = 0;
+          D.orders.forEach(o => { if (!o.refund && (o.actual == null || o.actual === "")) { o.actual = Math.round(calcOrder(o).estPayout); cnt++; } });
+          persist(); toast(`${cnt} pesanan pending di-settle!`); render();
+        } else { $("#rf-imp").click(); render(); }
+      }, 260);
+    } else { currX = 0; thumb.style.transform = "translateX(0px)"; if (label) label.style.opacity = "1"; }
+  };
+
+  thumb.addEventListener("mousedown", onStart);
+  thumb.addEventListener("touchstart", onStart, { passive: true });
+  window.addEventListener("mousemove", onMove);
+  window.addEventListener("touchmove", onMove, { passive: true });
+  window.addEventListener("mouseup", onEnd);
+  window.addEventListener("touchend", onEnd);
+}
+
+/* =====================================================================
+   12. EKSPOR / IMPOR (JSON, CSV, EXCEL, PDF) & UPLOAD FOTO KATALOG
+   ===================================================================== */
+function saveBlob(name, text, mime) {
+  const b = new Blob([text], { type: mime }), u = URL.createObjectURL(b);
+  const a = document.createElement("a"); a.href = u; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 1000);
+}
+
+function exportJson() {
+  saveBlob(`backup-gelang-${today()}.json`, JSON.stringify({ app: "toko-aksesoris-gelang", v: 1, cfg, orders: D.orders, expenses: D.expenses }), "application/json");
+  toast("Cadangan JSON diunduh");
+}
+
+function importJson(file) {
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const p = JSON.parse(e.target.result);
+      if (p.cfg) cfg = p.cfg;
+      if (Array.isArray(p.orders)) D.orders = p.orders;
+      if (Array.isArray(p.expenses)) D.expenses = p.expenses;
+      persist(); render(); toast("Data JSON dipulihkan");
+    } catch (err) { toast("File JSON tidak valid"); }
+  };
+  r.readAsText(file);
+}
+
+function exportCsv() {
+  const q = s => '"' + String(s).replace(/"/g, '""') + '"';
+  const rows = [["order_id", "tanggal", "produk", "status", "subtotal", "payout", "hpp_packing", "laba"].join(",")]
+    .concat(D.orders.map(o => { const c = calcOrder(o); return [q(o.id), o.date, q(itemLabel(o)), c.isRefund ? "refund" : (c.settled ? "settled" : "pending"), c.sub, c.payout, c.totalHppPacking, c.laba].join(","); }));
+  saveBlob(`pesanan-gelang-${today()}.csv`, rows.join("\n"), "text/csv");
+  toast("CSV diunduh");
+}
+
+function importExcelCsv(file) {
+  if (!file || typeof XLSX === "undefined") return toast("Library Excel belum siap");
+  const r = new FileReader();
+  r.onload = e => {
+    try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+      const sh = wb.SheetNames.find(n => n.toLowerCase().includes("detail")) || wb.SheetNames[0];
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[sh], { defval: "" });
+      let added = 0, updated = 0;
+      const map = new Map(D.orders.map((o, i) => [String(o.id), i]));
+      rows.forEach(row => {
+        const id = String(row["ID Pesanan/Penyesuaian"] || row["Order ID"] || row["order_id"] || "").trim();
+        if (id.length < 4) return;
+        const sub = Math.round(parseNum(row["Subtotal setelah diskon penjual"] || row["Total Pendapatan"] || row["subtotal"] || 0));
+        const act = Math.round(parseNum(row["Jumlah penyelesaian pembayaran"] || row["payout"] || 0));
+        const rec = { id, date: today(), items: [], subtotalOverride: sub, actual: act > 0 ? act : "", source: "tiktok_income", refund: false };
+        if (map.has(id)) { D.orders[map.get(id)] = { ...D.orders[map.get(id)], ...rec }; updated++; }
+        else { D.orders.push(rec); map.set(id, D.orders.length - 1); added++; }
+      });
+      persist(); render(); toast(`Impor: ${added} baru, ${updated} diperbarui`);
+    } catch (err) { toast("Gagal membaca file Excel/CSV"); }
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function exportExcel() {
+  if (typeof XLSX === "undefined") return toast("Library Excel belum siap");
+  const s = calcStats();
+  const wb = XLSX.utils.book_new();
+  const wsSum = XLSX.utils.aoa_to_sheet([
+    ["LAPORAN & BAGI HASIL - " + cfg.store],
+    ["Periode", state.month === "all" ? "Semua Waktu" : state.month],
+    ["Tanggal Unduh", today()],
+    [],
+    ["Komponen", "Nominal (Rp)"],
+    ["Omzet", Math.round(s.omzet)],
+    ["Potongan 48% + Tetap", -Math.round(s.fee)],
+    ["Payout Marketplace", Math.round(s.payoutTotal)],
+    ["Pengeluaran Lain", -Math.round(s.ex)],
+    ["Laba Bersih Siap Dibagi", Math.round(s.net)],
+    ["Pos 1: HPP & Packing", Math.round(s.hppPacking)],
+    ["Pos 2: Person 1 (50%)", Math.round(s.person1)],
+    ["Pos 3: Person 2 (50%)", Math.round(s.person2)]
+  ]);
+  XLSX.utils.book_append_sheet(wb, wsSum, "Ringkasan");
+  const ordRows = D.orders.filter(o => inMonth(o.date)).map(o => {
+    const c = calcOrder(o);
+    return { "Order ID": o.id, Tanggal: o.date, Produk: itemLabel(o), Status: c.isRefund ? "Refund" : (c.settled ? "Settled" : "Pending"), Subtotal: c.sub, Payout: c.payout, "HPP & Packing": c.totalHppPacking, Laba: c.laba };
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ordRows.length ? ordRows : [{ Info: "Kosong" }]), "Pesanan");
+  XLSX.writeFile(wb, `laporan-gelang-${today()}.xlsx`);
+  toast("Excel (.xlsx) diunduh");
+}
+
+function exportPdf() {
+  if (!window.jspdf || !window.jspdf.jsPDF) return toast("Library PDF belum siap");
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: "p", unit: "mm", format: "a4" });
+  const s = calcStats();
+  doc.setFillColor(10, 102, 255);
+  doc.rect(0, 0, 210, 28, "F");
+  doc.setTextColor(255, 255, 255);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(15);
+  doc.text("LAPORAN & BAGI HASIL - " + cfg.store, 14, 13);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.5);
+  doc.text(`Periode: ${state.month === "all" ? "Semua Waktu" : state.month}  |  Tanggal: ${today()}`, 14, 21);
+
+  doc.setTextColor(15, 23, 42);
+  doc.autoTable({
+    startY: 34,
+    head: [["Pos / Komponen", "Nominal"]],
+    body: [
+      ["Omzet", rp(s.omzet)],
+      ["Potongan 48% + Tetap", rp(-s.fee)],
+      ["Payout Marketplace", rp(s.payoutTotal)],
+      ["Pengeluaran Lain", rp(-s.ex)],
+      ["Laba Bersih Siap Dibagi", rp(s.net)],
+      ["1. Pos HPP & Packing", rp(s.hppPacking)],
+      ["2. Person 1 (50%)", rp(s.person1)],
+      ["3. Person 2 (50%)", rp(s.person2)]
+    ],
+    theme: "grid",
+    headStyles: { fillColor: [10, 102, 255] }
+  });
+  doc.save(`laporan-gelang-${today()}.pdf`);
+  toast("PDF diunduh");
+}
+
+async function renderPdfPreviewCanvas() {
+  const canvas = $("#pdf-preview-canvas");
+  if (!canvas || !state.pdfDoc) return;
+  try {
+    const pNum = Math.min(state.pdfDoc.numPages || 1, Math.max(1, state.pdfPageNum));
+    const page = await state.pdfDoc.getPage(pNum);
+    const vp = page.getViewport({ scale: 1.0 });
+    canvas.width = vp.width;
+    canvas.height = vp.height;
+    const ctx = canvas.getContext("2d");
+    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    state.pdfPagesCache[pNum] = canvas.toDataURL("image/jpeg", 0.92);
+  } catch (e) {
+    toast("Gagal merender halaman PDF");
+  }
+}
+
+async function saveCroppedPdfPhoto() {
+  const item = cfg.gallery.find(g => g.id === state.photoTargetId);
+  if (!item || !state.pdfDoc) return;
+  await renderPdfPreviewCanvas();
+  const srcCanvas = $("#pdf-preview-canvas");
+  if (!srcCanvas) return;
+  const { x, y, w, h } = state.pdfCrop;
+  const sx = Math.max(0, Math.floor(x * srcCanvas.width));
+  const sy = Math.max(0, Math.floor(y * srcCanvas.height));
+  const sw = Math.max(20, Math.floor(w * srcCanvas.width));
+  const sh = Math.max(20, Math.floor(h * srcCanvas.height));
+
+  const out = document.createElement("canvas");
+  out.width = 512; out.height = 512;
+  const octx = out.getContext("2d");
+  octx.fillStyle = "#FFFFFF";
+  octx.fillRect(0, 0, 512, 512);
+  const scale = Math.min(512 / sw, 512 / sh);
+  const dw = sw * scale, dh = sh * scale;
+  octx.drawImage(srcCanvas, sx, sy, sw, sh, (512 - dw) / 2, (512 - dh) / 2, dw, dh);
+
+  const dataUrl = out.toDataURL("image/jpeg", 0.88);
+  cfg.photos[item.id] = dataUrl;
+  await idbSet("photos", item.id, dataUrl);
+  persist();
+  state.sheet = null;
+  renderSheet();
+  render();
+  toast(`Foto asli PDF disimpan untuk ${item.name}`);
+}
+
+/* Pemetaan nama file di KATALOG_JPG.zip ke ID katalog & varian */
+const ZIP_PHOTO_MAP = {
+  "AQUARIUS - JANUARI": "z-aquarius",
+  "PISCES - FEBRUARI": "z-pisces",
+  "ARIES - MARET": "z-aries",
+  "TAURUS - APRIL": "z-taurus",
+  "GEMINI - MEI": "z-gemini",
+  "CANCER - JUNI": "z-cancer",
+  "LEO - JULI": "z-leo",
+  "VIRGO - AGUSTUS": "z-virgo",
+  "LIBRA - SEPTEMBER": "z-libra",
+  "SCORPIO - OKTOBER": "z-scorpio",
+  "SAGITARIUS - NOVEMBER": "z-sagitarius",
+  "CAPRICORN - DESEMBER": "z-capricorn",
+  "AURA - 3 MOTE": "a-3mote",
+  "AURA - 5 MOTE": "a-5mote",
+  "AURA - 7 MOTE": "a-7mote",
+  "WETON - LEGI": "w-legi",
+  "WETON - PAHING": "w-pahing",
+  "WETON - PON": "w-pon",
+  "WETON - WAGE": "w-wage",
+  "WETON - KLIWON": "w-kliwon",
+  "AURA - 3 MOTE + LIONTIN": "var-a-3mote-liontin",
+  "AURA - 5 MOTE + LIONTIN": "var-a-5mote-liontin",
+  "AURA - 7 MOTE + LIONTIN": "var-a-7mote-liontin",
+  "TRIDATU POLOS": "var-tridatu-polos",
+  "LIONTIN KURA-KURA": "var-liontin-kurakura",
+  "LIONTIN KURA-KURA TANPA PACKAGING": "var-liontin-nopack"
+};
+
+function compressImageBlobToDataUrl(blob, maxSize = 640, quality = 0.84) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const scale = Math.min(1, maxSize / Math.max(img.width || 1, img.height || 1));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL("image/jpeg", quality));
+      } catch (err) { reject(err); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = err => { URL.revokeObjectURL(url); reject(err); };
+    img.src = url;
+  });
+}
+
+async function importCatalogZip(file) {
+  if (!file) return;
+  if (!window.JSZip) return toast("Library JSZip belum termuat (cek koneksi)");
+  try {
+    toast("Membaca KATALOG_JPG.zip...");
+    const zip = await JSZip.loadAsync(file);
+    const entries = Object.values(zip.files).filter(f => !f.dir && /\.(jpe?g|png|webp)$/i.test(f.name));
+    let matched = 0;
+
+    for (const entry of entries) {
+      const base = entry.name.split("/").pop().replace(/\.(jpe?g|png|webp)$/i, "").trim().toUpperCase();
+      const targetId = ZIP_PHOTO_MAP[base];
+      if (!targetId) continue;
+      const blob = await entry.async("blob");
+      const dataUrl = await compressImageBlobToDataUrl(blob, 640, 0.84);
+      cfg.photos[targetId] = dataUrl;
+      await idbSet("photos", targetId, dataUrl);
+      matched++;
+    }
+
+    persist();
+    render();
+    toast(`Selesai! ${matched} foto dari ZIP terpasang ke katalog.`);
+  } catch (err) {
+    toast("Gagal mengekstrak file ZIP");
+  }
+}
+
+document.addEventListener("input", e => {
+  if (["cr-x", "cr-y", "cr-w", "cr-h"].includes(e.target.id)) {
+    const cx = Math.max(0, Math.min(90, num($("#cr-x")?.value))) / 100;
+    const cy = Math.max(0, Math.min(90, num($("#cr-y")?.value))) / 100;
+    const cw = Math.max(10, Math.min(100 - cx * 100, num($("#cr-w")?.value))) / 100;
+    const ch = Math.max(10, Math.min(100 - cy * 100, num($("#cr-h")?.value))) / 100;
+    state.pdfCrop = { x: cx, y: cy, w: cw, h: ch };
+    const box = $("#pdf-crop-box");
+    if (box) Object.assign(box.style, { left: `${cx * 100}%`, top: `${cy * 100}%`, width: `${cw * 100}%`, height: `${ch * 100}%` });
+  }
+});
+
+document.addEventListener("change", e => {
+  if (e.target.id === "month-sel") { state.month = e.target.value; render(); }
+  if (e.target.id === "rf-json") { importJson(e.target.files[0]); e.target.value = ""; }
+  if (e.target.id === "rf-imp") { importExcelCsv(e.target.files[0]); e.target.value = ""; }
+  if (e.target.id === "rf-zip") { importCatalogZip(e.target.files[0]); e.target.value = ""; }
+  if (e.target.id === "pdf-page-sel") { state.pdfPageNum = num(e.target.value) || 1; renderSheet(); }
+  if (e.target.id === "rf-pdf") {
+    const file = e.target.files[0];
+    if (file) {
+      const r = new FileReader();
+      r.onload = async ev => {
+        const buf = ev.target.result;
+        await idbSet("pdf", "loka_kilau_pdf", buf);
+        if (window.pdfjsLib) {
+          state.pdfDoc = await pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+          toast("PDF dimuat! Silakan pilih halaman & crop foto asli.");
+          renderSheet();
+        }
+      };
+      r.readAsArrayBuffer(file);
+    }
+    e.target.value = "";
+  }
+  if (e.target.id === "rf-photo") {
+    const file = e.target.files[0];
+    if (file && state.photoTargetId) {
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        cfg.photos[state.photoTargetId] = ev.target.result;
+        await idbSet("photos", state.photoTargetId, ev.target.result);
+        persist(); render(); toast("Foto katalog diperbarui!");
+      };
+      reader.readAsDataURL(file);
+    }
+    e.target.value = "";
+  }
+});
+
+document.addEventListener("click", e => {
+  if (e.target.id === "sheet-overlay") { state.sheet = null; renderSheet(); return; }
+  const t = e.target.closest("[data-go],[data-open],[data-close],[data-act],[data-flt],[data-cat],[data-gal-photo],[data-open-photo],[data-crop-preset],[data-stkmode],[data-galgrp],[data-edit-ord],[data-toggle-sel],[data-stab],[data-add-gal],[data-inc],[data-dec],[data-del-exp]");
+  if (!t) return;
+  const d = t.dataset;
+
+  if (d.openPhoto) {
+    const item = cfg.gallery.find(g => g.id === d.openPhoto);
+    state.photoTargetId = d.openPhoto;
+    state.pdfPageNum = (item && item.pdfPage) || 1;
+    state.pdfCrop = state.pdfPageNum === 5 ? { x: 0.04, y: 0.06, w: 0.56, h: 0.28 } : state.pdfPageNum === 6 ? { x: 0.04, y: 0.08, w: 0.58, h: 0.48 } : { x: 0.05, y: 0.04, w: 0.90, h: 0.58 };
+    state.sheet = "photo";
+    renderSheet();
+  }
+  else if (d.cropPreset !== undefined) {
+    const idx = +d.cropPreset;
+    const presets = state.pdfPageNum === 5
+      ? [{ x: 0.04, y: 0.06, w: 0.56, h: 0.28 }, { x: 0.04, y: 0.36, w: 0.56, h: 0.30 }, { x: 0.04, y: 0.68, w: 0.56, h: 0.28 }]
+      : state.pdfPageNum === 6 ? [{ x: 0.04, y: 0.08, w: 0.58, h: 0.48 }] : [{ x: 0.05, y: 0.04, w: 0.90, h: 0.58 }];
+    if (presets[idx]) {
+      state.pdfCrop = presets[idx];
+      renderSheet();
+    }
+  }
+  else if (d.go) { state.tab = d.go; state.selMode = false; state.selIds.clear(); render(); scrollTo({ top: 0, behavior: "smooth" }); }
+  else if (d.flt) { state.flt = d.flt; state.ordLimit = 40; render(); }
+  else if (d.stkmode) { state.stkMode = d.stkmode; render(); }
+  else if (d.galgrp) { state.galGroup = d.galgrp; render(); }
+  else if (d.open === "order") openOrderSheet(null);
+  else if (d.open) { state.sheet = d.open; renderSheet(); }
+  else if (d.cat !== undefined) { state.catIdx = +d.cat; state.sheet = "cat"; renderSheet(); }
+  else if (d.editOrd) openOrderSheet(D.orders.find(o => o.id === d.editOrd));
+  else if (d.toggleSel) { if (state.selIds.has(d.toggleSel)) state.selIds.delete(d.toggleSel); else state.selIds.add(d.toggleSel); render(); }
+  else if (d.stab) { state.sheetTab = d.stab; renderSheet(); }
+  else if (d.addGal) {
+    const g = cfg.gallery.find(x => x.id === d.addGal);
+    if (g) {
+      const f = state.cart.find(i => i.galId === g.id);
+      if (f) f.q++;
+      else state.cart.push({ galId: g.id, name: g.name, price: g.price, hpp: g.hpp, q: 1 });
+      renderSheet();
+    }
+  }
+  else if (d.inc !== undefined) { state.cart[+d.inc].q++; renderSheet(); }
+  else if (d.dec !== undefined) { if (--state.cart[+d.dec].q <= 0) state.cart.splice(+d.dec, 1); renderSheet(); }
+  else if (d.delExp) {
+    askConfirm("Hapus Pengeluaran?", "Data pengeluaran ini akan dihapus.", "Hapus", () => {
+      D.expenses = D.expenses.filter(x => x.id !== d.delExp); persist(); render(); toast("Pengeluaran dihapus");
+    });
+  }
+  else if (d.act) {
+    const a = d.act;
+    if (a === "quick-search") { state.tab = "ord"; render(); setTimeout(() => $("#ord-search")?.focus(), 100); }
+    else if (a === "pick-photo-file") $("#rf-photo").click();
+    else if (a === "pick-pdf-file") $("#rf-pdf").click();
+    else if (a === "pick-zip") $("#rf-zip").click();
+    else if (a === "crop-pdf-save") saveCroppedPdfPhoto();
+    else if (a === "import") $("#rf-imp").click();
+    else if (a === "imp-json") $("#rf-json").click();
+    else if (a === "exp-json") exportJson();
+    else if (a === "exp-csv") exportCsv();
+    else if (a === "exp-xlsx") exportExcel();
+    else if (a === "exp-pdf") exportPdf();
+    else if (a === "ord-more") { state.ordLimit += 40; render(); }
+    else if (a === "sel-mode") { state.selMode = !state.selMode; state.selIds.clear(); render(); }
+    else if (a === "sel-all") {
+      const f = getFilteredOrders();
+      if (f.length && f.every(o => state.selIds.has(o.id))) state.selIds.clear(); else f.forEach(o => state.selIds.add(o.id));
+      render();
+    }
+    else if (a === "bulk-settle") {
+      let c = 0;
+      D.orders.forEach(o => { if (state.selIds.has(o.id) && !o.refund && (o.actual == null || o.actual === "")) { o.actual = Math.round(calcOrder(o).estPayout); c++; } });
+      state.selIds.clear(); state.selMode = false; persist(); render(); toast(`${c} pesanan di-settle`);
+    }
+    else if (a === "bulk-del") {
+      if (!state.selIds.size) return toast("Pilih pesanan dulu");
+      askConfirm("Hapus Pesanan?", `${state.selIds.size} pesanan akan dihapus.`, "Hapus Semua", () => {
+        D.orders = D.orders.filter(o => !state.selIds.has(o.id));
+        state.selIds.clear(); state.selMode = false; persist(); render(); toast("Pesanan dihapus");
+      });
+    }
+    else if (a === "save-order") {
+      if (!state.cart.length && !state.editingOrder) return toast("Pilih minimal 1 gelang");
+      const id = state.editingOrder ? state.editingOrder.id : (state.draft.id.trim() || newId());
+      const rec = { id, date: state.draft.date || today(), items: clone(state.cart), proses: state.draft.proses, logistik: state.draft.logistik, packing: state.draft.packing, actual: state.draft.actual === "" ? "" : num(state.draft.actual), refund: !!state.draft.refund };
+      if (state.editingOrder) { const idx = D.orders.findIndex(x => x.id === id); if (idx >= 0) D.orders[idx] = { ...D.orders[idx], ...rec }; }
+      else {
+        D.orders.push(rec);
+        rec.items.forEach(it => { const g = cfg.gallery.find(x => x.id === it.galId); if (g) g.stock = Math.max(0, num(g.stock) - num(it.q)); });
+      }
+      persist(); state.sheet = null; renderSheet(); render(); toast("Pesanan tersimpan!");
+    }
+    else if (a === "del-order" && state.editingOrder) {
+      const targetId = state.editingOrder.id;
+      askConfirm("Hapus Pesanan?", `Order ${targetId} akan dihapus.`, "Hapus", () => {
+        D.orders = D.orders.filter(x => x.id !== targetId); persist(); render(); toast("Pesanan dihapus");
+      });
+    }
+    else if (a === "save-cat") {
+      const cat = cfg.catalog[state.catIdx];
+      document.querySelectorAll("[data-cv]").forEach(inp => { const [vi, field] = inp.dataset.cv.split("|"); if (cat.variants[+vi]) cat.variants[+vi][field] = num(inp.value); });
+      persist(); state.sheet = null; renderSheet(); render(); toast("Etalase disimpan");
+    }
+    else if (a === "save-exp") {
+      const amt = num($("#x-amt").value);
+      if (!amt) return toast("Isi nominal pengeluaran");
+      D.expenses.push({ id: "EX-" + Date.now(), date: $("#x-date").value || today(), cat: $("#x-cat").value, amount: amt, note: $("#x-note").value.trim() });
+      persist(); render(); toast("Pengeluaran dicatat");
+    }
+    else if (a === "do-confirm" && state.confirmAction) {
+      const fn = state.confirmAction.onConfirm; state.confirmAction = null; state.sheet = null; renderSheet(); fn();
+    }
+  }
+});
+
+function render() {
+  renderHeader();
+  const map = { home: vHome, ord: vOrd, stk: vStk, fin: vFin };
+  $("#view").innerHTML = (map[state.tab] || vHome)();
+  renderNav();
+  if (state.tab === "home") bindSlider();
+}
+
+render();
+loadMediaFromIDB();
+</script>
+</body>
+</html>
