@@ -319,6 +319,7 @@ const state = {
   selMode: false,
   selIds: new Set(),
   sheet: null,
+  detailOrderId: null,
   editingOrder: null,
   editingCatId: null,
   photoTargetId: null,
@@ -475,7 +476,7 @@ function computeStats() {
   const os = D.orders.filter(o => inMonth(o.date));
   const ex = D.expenses.filter(e => inMonth(e.date)).reduce((a, e) => a + num(e.amount), 0);
   const seenOrderIds = new Set();
-  let omzet = 0, fees = 0, payout = 0, pending = 0, settledCount = 0, hppBahan = 0, packingTotal = 0, hppPacking = 0, profitGross = 0;
+  let omzet = 0, fees = 0, payout = 0, pending = 0, settledCount = 0, hppBahan = 0, packingTotal = 0, hppPacking = 0, profitGross = 0, settledHppPacking = 0;
   os.forEach((o, idx) => {
     const c = calcOrder(o);
     const key = String(o.id || `__idx_${idx}`).trim();
@@ -490,13 +491,26 @@ function computeStats() {
     packingTotal += orderPacking;
     hppPacking += orderHppTotal;
     profitGross += c.netMarketplace - orderHppTotal;
-    if (o.settled) { payout += c.netMarketplace; settledCount++; }
-    else pending += c.netMarketplace;
+    if (o.settled) {
+      payout += c.netMarketplace;
+      settledHppPacking += orderHppTotal;
+      settledCount++;
+    } else pending += c.netMarketplace;
   });
   const netProfit = profitGross - ex;
   const distributable = Math.max(0, netProfit);
   const personShare = Math.round(distributable * 0.5);
-  return { count: os.length, settledCount, omzet, fees, payout, pending, hppBahan, packingTotal, hppPacking, ex, netProfit, distributable, person1: personShare, person2: personShare };
+  const actualNetProfit = payout - settledHppPacking - ex;
+  const actualDistributable = Math.max(0, actualNetProfit);
+  const actualPersonShare = Math.round(actualDistributable * 0.5);
+  const payoutGap = payout - (omzet - fees);
+  return {
+    count: os.length, settledCount, omzet, fees, payout, pending,
+    hppBahan, packingTotal, hppPacking, settledHppPacking,
+    ex, netProfit, distributable, person1: personShare, person2: personShare,
+    actualNetProfit, actualDistributable, actualPerson1: actualPersonShare, actualPerson2: actualPersonShare,
+    payoutGap
+  };
 }
 
 function logoBadgeSvg(size = 36) {
@@ -873,6 +887,7 @@ function vFin() {
             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-brand-soft text-brand">50 : 50</span>
           </div>
         </div>
+        <div class="text-[10.5px] text-slate-500">Estimasi (semua order masuk bulan terpilih)</div>
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="rounded-2xl bg-pastel-amber p-3">
             <div class="text-[10px] font-bold text-amber-800">HPP & Packing</div>
@@ -885,6 +900,31 @@ function vFin() {
           <div class="rounded-2xl bg-pastel-mint p-3">
             <div class="text-[10px] font-bold text-emerald-800 truncate">${esc(cfg.owner2)}</div>
             <div class="text-xs font-extrabold text-slate-900 mt-1">${rp(st.person2)}</div>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100 space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-extrabold text-slate-900">Aktual Payout (${st.settledCount}/${st.count} settled)</div>
+            <span class="text-[11px] font-extrabold text-emerald-700">${rp(st.payout)}</span>
+          </div>
+          <div class="flex items-center justify-between text-[10.5px] text-slate-500">
+            <span>Menunggu cair (Pending): <b class="text-amber-700">${rp(st.pending)}</b></span>
+            <span>Laba cair: <b class="${st.actualNetProfit < 0 ? "text-rose-600" : "text-emerald-700"}">${rp(st.actualNetProfit)}</b></span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-surface border border-slate-200 p-2.5">
+              <div class="text-[10px] font-bold text-slate-600">Pos HPP Cair</div>
+              <div class="text-xs font-extrabold text-slate-900 mt-0.5">${rp(st.settledHppPacking)}</div>
+            </div>
+            <div class="rounded-2xl bg-surface border border-slate-200 p-2.5">
+              <div class="text-[10px] font-bold text-slate-600 truncate">${esc(cfg.owner1)}</div>
+              <div class="text-xs font-extrabold text-brand-dark mt-0.5">${rp(st.actualPerson1)}</div>
+            </div>
+            <div class="rounded-2xl bg-surface border border-slate-200 p-2.5">
+              <div class="text-[10px] font-bold text-slate-600 truncate">${esc(cfg.owner2)}</div>
+              <div class="text-xs font-extrabold text-emerald-700 mt-0.5">${rp(st.actualPerson2)}</div>
+            </div>
           </div>
         </div>
       </div>
@@ -1108,6 +1148,51 @@ function renderSheet() {
       </div>`);
     return;
   }
+
+  if (state.sheet === "order-detail") {
+    const ord = D.orders.find(o => o.id === state.detailOrderId);
+    if (!ord) {
+      root.innerHTML = wrap("Rincian Pesanan", `<div class="text-xs text-slate-500 py-4 text-center">Pesanan tidak ditemukan.</div>`);
+      return;
+    }
+    const f = cfg.fees;
+    const c = calcOrder(ord);
+    const feeKomisi = Math.round(c.sub * (num(f.komisi) / 100));
+    const feeDinamis = Math.round(c.sub * (num(f.dinamis) / 100));
+    const feeGrowth = Math.round(c.sub * (num(f.growth) / 100));
+    const feeIklan = Math.round(c.sub * (num(f.iklan) / 100));
+    const rowD = (lbl, val, cls = "text-slate-900") =>
+      `<div class="flex justify-between py-1.5 border-b border-slate-100 text-xs"><span class="text-slate-500">${lbl}</span><b class="${cls}">${val}</b></div>`;
+
+    root.innerHTML = wrap(`Rincian · ${esc(ord.id)}`, `
+      <div class="space-y-3 text-xs">
+        <div class="p-3 rounded-2xl bg-surface flex items-center justify-between gap-2">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">${esc(ord.name)} ×${ord.qty}</div>
+            <div class="text-[10.5px] text-slate-500">${fd(ord.date)} · Satuan ${rp(ord.price)}</div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-bold ${ord.settled ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}">${ord.settled ? "Settled" : "Pending"}</span>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-100 px-3">
+          ${rowD("Subtotal Pesanan", rp(c.sub))}
+          ${rowD(`Komisi (${f.komisi}%)`, rp(-feeKomisi), "text-rose-600")}
+          ${rowD(`Biaya Dinamis (${f.dinamis}%)`, rp(-feeDinamis), "text-rose-600")}
+          ${rowD(`Growth (${f.growth}%)`, rp(-feeGrowth), "text-rose-600")}
+          ${rowD(`Iklan (${f.iklan}%)`, rp(-feeIklan), "text-rose-600")}
+          ${rowD("Pemrosesan & Logistik", rp(-c.feeFixed), "text-rose-600")}
+          ${rowD("Estimasi Payout Marketplace", rp(c.netMarketplace), "text-brand")}
+          ${rowD("HPP Bahan", rp(-c.hppBahan), "text-amber-700")}
+          ${rowD("Packing (per ID unik)", rp(-c.packing), "text-amber-700")}
+          ${rowD("Estimasi Laba Order", rp(c.profit), c.profit < 0 ? "text-rose-600" : "text-emerald-600")}
+        </div>
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button data-act="toggle-order-settle" class="py-2.5 rounded-full bg-brand text-white font-bold">${ord.settled ? "Set Pending" : "Tandai Settle"}</button>
+          <button data-open="settings" class="py-2.5 rounded-full bg-surface border border-slate-200 text-slate-700 font-bold">Atur Fee</button>
+          <button data-del-ord="${esc(ord.id)}" class="py-2.5 rounded-full bg-rose-50 text-rose-600 font-bold">Hapus</button>
+        </div>
+      </div>`);
+    return;
+  }
 }
 
 function renderOrderPickCard(g) {
@@ -1307,12 +1392,19 @@ document.addEventListener("click", e => {
   else if (d.editOrd) {
     const ord = D.orders.find(o => o.id === d.editOrd);
     if (ord) {
-      askConfirm(ord.settled ? "Ubah ke Pending?" : "Settle Pesanan?", `${ord.name} ×${ord.qty}`, "Konfirmasi", () => {
-        ord.settled = !ord.settled;
-        persist();
-        render();
-        toast("Status pesanan diperbarui");
-      });
+      state.detailOrderId = ord.id;
+      state.sheet = "order-detail";
+      renderSheet();
+    }
+  }
+  else if (d.act === "toggle-order-settle" && state.detailOrderId) {
+    const ord = D.orders.find(o => o.id === state.detailOrderId);
+    if (ord) {
+      ord.settled = !ord.settled;
+      persist();
+      renderSheet();
+      render();
+      toast(`Status ${ord.id}: ${ord.settled ? "Settled" : "Pending"}`);
     }
   }
   else if (d.moteDel !== undefined && state.draft.catForm) {
@@ -1446,55 +1538,31 @@ document.addEventListener("click", e => {
     render();
     toast("Biaya dikembalikan ke default");
   }
-  else if (d.act === "export-xlsx") {
-    if (typeof XLSX === "undefined") return toast("Library Excel belum siap");
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(D.orders), "Pesanan");
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(cfg.gallery.map(({ beads, ...rest }) => rest)), "Katalog");
-    XLSX.writeFile(wb, `laporan-gelang-${today()}.xlsx`);
-    toast("Excel diunduh");
-  }
-  else if (d.act === "export-pdf") {
-    if (!window.jspdf) return toast("Library PDF belum siap");
-    const { jsPDF } = window.jspdf;
-    const doc = new jsPDF();
-    const st = computeStats();
-    doc.setFontSize(14);
-    doc.text(`Laporan Keuangan - ${cfg.store}`, 14, 18);
-    doc.autoTable({
-      startY: 26,
-      head: [["Pos", "Nominal"]],
-      body: [
-        ["Omzet Kotor", rp(st.omzet)],
-        ["Potongan Marketplace", rp(-st.fees)],
-        ["Laba Bersih", rp(st.netProfit)],
-        ["Pos HPP & Packing", rp(st.hppPacking)],
-        [`${cfg.owner1} (50%)`, rp(st.person1)],
-        [`${cfg.owner2} (50%)`, rp(st.person2)]
-      ]
-    });
-    doc.save(`laporan-gelang-${today()}.pdf`);
-    toast("PDF diunduh");
-  }
 });
-
-document.addEventListener("input", e => {
-  if (e.target.id === "ord-q") { state.ordSearch = e.target.value; render(); }
-  if (e.target.id === "stk-q") { state.stkSearch = e.target.value; render(); }
-  if (e.target.id === "ord-modal-q") {
-    state.ordModalSearch = e.target.value;
-    const pos = e.target.selectionStart;
-    renderSheet();
-    const inp = $("#ord-modal-q");
-    if (inp) { inp.focus(); inp.setSelectionRange(pos, pos); }
+function parseNumberFlexible(val, fallback = 0) {
+  if (typeof val === "number") return Number.isFinite(val) ? val : fallback;
+  const s = String(val ?? "").trim();
+  if (!s) return fallback;
+  const cleaned = s.replace(/[^\d,.-]/g, "");
+  if (!cleaned) return fallback;
+  // Tangani format Indonesia (12.900 atau 12.900,50) dan format titik desimal (2.5)
+  let norm = cleaned;
+  if (norm.includes(",") && norm.includes(".")) {
+    norm = norm.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(norm)) {
+    norm = norm.replace(/\./g, "");
+  } else if (norm.includes(",") && !norm.includes(".")) {
+    norm = norm.replace(",", ".");
   }
-});
+  const n = Number(norm);
+  return Number.isFinite(n) ? n : fallback;
+}
 
 function parseExcelDate(val) {
-  if (!val) return today();
+  if (!val && val !== 0) return today();
   if (typeof val === "number") {
     const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
-    return dt.toISOString().slice(0, 10);
+    if (!Number.isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
   }
   const s = String(val).trim();
   const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
@@ -1505,11 +1573,15 @@ function parseExcelDate(val) {
 }
 
 function pickField(row, keys) {
+  if (!row || typeof row !== "object") return undefined;
   const lowerMap = {};
-  Object.keys(row).forEach(k => { lowerMap[k.trim().toLowerCase()] = row[k]; });
+  Object.keys(row).forEach(k => {
+    const cleanKey = String(k || "").replace(/^\uFEFF/, "").trim().toLowerCase().replace(/\s+/g, " ");
+    lowerMap[cleanKey] = row[k];
+  });
   for (const k of keys) {
     const v = lowerMap[k.toLowerCase()];
-    if (v !== undefined && v !== "") return v;
+    if (v !== undefined && v !== null && String(v).trim() !== "") return v;
   }
   return undefined;
 }
@@ -1527,60 +1599,65 @@ function applyImportedOrders(rows) {
   let added = 0, updated = 0, skipped = 0;
 
   rows.forEach((row, idx) => {
-    const rawId = pickField(row, ["id pesanan", "order id", "id", "no pesanan", "nomor pesanan", "kode"]);
-    const rawName = pickField(row, ["katalog", "produk", "nama produk", "nama katalog", "item", "varian"]);
-    const rawQty = pickField(row, ["qty", "jumlah", "pcs", "kuantitas"]);
-    const rawPrice = pickField(row, ["harga", "harga satuan", "price", "subtotal"]);
-    const rawHpp = pickField(row, ["hpp", "hpp bahan"]);
-    const rawDate = pickField(row, ["tanggal", "date", "waktu", "tgl"]);
-    const rawSettled = pickField(row, ["status", "settled", "settlement", "cair"]);
+    try {
+      if (!row || typeof row !== "object") { skipped++; return; }
+      const rawId = pickField(row, ["id pesanan", "order id", "id", "no pesanan", "nomor pesanan", "kode", "no. pesanan"]);
+      const rawName = pickField(row, ["katalog", "produk", "nama produk", "nama katalog", "item", "varian", "nama barang"]);
+      const rawQty = pickField(row, ["qty", "jumlah", "pcs", "kuantitas", "quantity"]);
+      const rawPrice = pickField(row, ["harga", "harga satuan", "price", "subtotal", "harga jual"]);
+      const rawHpp = pickField(row, ["hpp", "hpp bahan", "modal"]);
+      const rawDate = pickField(row, ["tanggal", "date", "waktu", "tgl", "tanggal order"]);
+      const rawSettled = pickField(row, ["status", "settled", "settlement", "cair", "status order"]);
 
-    const matched = matchCatalogByName(rawName);
-    const name = String(rawName || (matched && matched.name) || "").trim();
-    if (!name && !rawId) { skipped++; return; }
+      const matched = matchCatalogByName(rawName);
+      const name = String(rawName || (matched && matched.name) || "").trim();
+      if (!name && !rawId) { skipped++; return; }
 
-    const qty = Math.max(1, num(rawQty) || 1);
-    const price = rawPrice !== undefined ? Math.max(0, num(rawPrice)) : (matched ? num(matched.price) : 12900);
-    const hpp = rawHpp !== undefined ? Math.max(0, num(rawHpp)) : (matched ? num(matched.hpp) : 750);
-    const date = parseExcelDate(rawDate);
-    const settled = typeof rawSettled === "boolean"
-      ? rawSettled
-      : /^(settled|cair|selesai|lunas|ya|true|1)$/i.test(String(rawSettled || "").trim());
+      const qty = Math.max(1, Math.round(parseNumberFlexible(rawQty, 1)) || 1);
+      const price = rawPrice !== undefined ? Math.max(0, Math.round(parseNumberFlexible(rawPrice, 0))) : (matched ? num(matched.price) : 12900);
+      const hpp = rawHpp !== undefined ? Math.max(0, Math.round(parseNumberFlexible(rawHpp, 0))) : (matched ? num(matched.hpp) : 750);
+      const date = parseExcelDate(rawDate);
+      const settled = typeof rawSettled === "boolean"
+        ? rawSettled
+        : /^(settled|cair|selesai|lunas|ya|true|1)$/i.test(String(rawSettled || "").trim());
 
-    const id = String(rawId || `IMP-${Date.now().toString().slice(-5)}-${idx + 1}`).trim();
-    const existingIdx = D.orders.findIndex(o => String(o.id).trim().toLowerCase() === id.toLowerCase());
+      const id = String(rawId || `IMP-${Date.now().toString().slice(-5)}-${idx + 1}`).trim();
+      const existingIdx = D.orders.findIndex(o => String(o.id).trim().toLowerCase() === id.toLowerCase());
 
-    if (existingIdx >= 0) {
-      const old = D.orders[existingIdx];
-      const deltaQty = qty - num(old.qty || 0);
-      const targetCat = cfg.gallery.find(g => g.id === (matched ? matched.id : old.catId));
-      if (targetCat && deltaQty !== 0) {
-        targetCat.stock = Math.max(0, num(targetCat.stock) - deltaQty);
+      if (existingIdx >= 0) {
+        const old = D.orders[existingIdx];
+        const deltaQty = qty - num(old.qty || 0);
+        const targetCat = cfg.gallery.find(g => g.id === (matched ? matched.id : old.catId));
+        if (targetCat && deltaQty !== 0) {
+          targetCat.stock = Math.max(0, num(targetCat.stock) - deltaQty);
+        }
+        D.orders[existingIdx] = {
+          ...old,
+          date,
+          catId: matched ? matched.id : old.catId,
+          name: name || old.name,
+          qty,
+          price,
+          hpp,
+          settled
+        };
+        updated++;
+      } else {
+        if (matched) matched.stock = Math.max(0, num(matched.stock) - qty);
+        D.orders.unshift({
+          id,
+          date,
+          catId: matched ? matched.id : "",
+          name: name || id,
+          qty,
+          price,
+          hpp,
+          settled
+        });
+        added++;
       }
-      D.orders[existingIdx] = {
-        ...old,
-        date,
-        catId: matched ? matched.id : old.catId,
-        name: name || old.name,
-        qty,
-        price,
-        hpp,
-        settled
-      };
-      updated++;
-    } else {
-      if (matched) matched.stock = Math.max(0, num(matched.stock) - qty);
-      D.orders.unshift({
-        id,
-        date,
-        catId: matched ? matched.id : "",
-        name,
-        qty,
-        price,
-        hpp,
-        settled
-      });
-      added++;
+    } catch (e) {
+      skipped++;
     }
   });
 
@@ -1617,12 +1694,28 @@ document.addEventListener("change", e => {
     reader.onload = ev => {
       try {
         if (typeof XLSX === "undefined") return toast("Library Excel belum siap");
-        const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array" });
-        const sheetName = wb.SheetNames.find(n => /pesanan|order|detail/i.test(n)) || wb.SheetNames[0];
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "" });
+        const data = ev.target.result;
+        const wb = typeof data === "string"
+          ? XLSX.read(data, { type: "string", raw: false })
+          : XLSX.read(new Uint8Array(data), { type: "array", raw: false });
+        const sheetName = (wb.SheetNames || []).find(n => /pesanan|order|detail/i.test(n)) || (wb.SheetNames && wb.SheetNames[0]);
+        if (!sheetName || !wb.Sheets[sheetName]) return toast("Sheet Excel tidak ditemukan");
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { defval: "", raw: false });
         applyImportedOrders(rows);
       } catch (err) {
-        toast("Gagal membaca file Excel/CSV");
+        try {
+          // Fallback baca CSV teks polos bila format XLS/XLSX bermasalah
+          const textReader = new FileReader();
+          textReader.onload = tEv => {
+            const wb2 = XLSX.read(String(tEv.target.result || ""), { type: "string" });
+            const sn2 = wb2.SheetNames[0];
+            const rows2 = sn2 ? XLSX.utils.sheet_to_json(wb2.Sheets[sn2], { defval: "", raw: false }) : [];
+            applyImportedOrders(rows2);
+          };
+          textReader.readAsText(file);
+        } catch (err2) {
+          toast("Gagal membaca file Excel/CSV");
+        }
       }
     };
     reader.readAsArrayBuffer(file);
